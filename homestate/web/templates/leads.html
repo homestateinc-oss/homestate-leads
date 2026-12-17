@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_score.html" import score %}
+{% block body %}
+<div class="card"><form class="inline" method="get">
+  <select name="county"><option value="">All counties</option>{% for t in territories %}<option value="{{ t.fips }}" {{ 'selected' if f.county==t.fips }}>{{ t.name }} (T{{ t.tier }})</option>{% endfor %}</select>
+  <label>Min score <input type="number" name="min_score" value="{{ f.min_score }}" style="width:70px"></label>
+  <select name="stage"><option value="">Any stage</option>{% for s in Stage %}<option value="{{ s.value }}" {{ 'selected' if f.stage==s.value }}>{{ s.value }}</option>{% endfor %}</select>
+  <select name="category"><option value="">Any category</option>{% for c in ["Potential roof replacement","Potential gutter replacement","Potential roof and gutter replacement","Storm-related inspection opportunity","Active roofing inquiry","Active gutter inquiry","New homeowner opportunity","Unknown condition / requires inspection"] %}<option {{ 'selected' if f.category==c }}>{{ c }}</option>{% endfor %}</select>
+  <input name="q" placeholder="Address or ZIP" value="{{ f.q or '' }}"><button>Filter</button>
+  <span class="muted">{{ rows|length }} shown (max 500)</span>
+</form></div>
+<div class="card"><table>
+<tr><th>Lead</th><th>Address</th><th>County</th><th>Built</th><th>Score</th><th class="n">Roof</th><th class="n">Gutter</th><th>Classification</th><th>Categories</th><th>Conf.</th><th>Stage</th><th>Owner</th></tr>
+{% for l in rows %}<tr><td><a href="/leads/{{ l.id }}">{{ l.code }}</a></td><td>{{ l.property.address_line }} {{ l.property.zip }}</td>
+<td>{{ county_name(l.property.county_fips) }}</td><td>{{ l.property.year_built or '—' }}</td><td>{{ score(l.score) }}</td>
+<td class="n">{{ l.roof_score }}</td><td class="n">{{ l.gutter_score }}</td><td>{{ l.classification }}</td>
+<td>{% for c in l.categories %}<span class="pill">{{ c }}</span>{% endfor %}</td><td>{{ l.confidence }}</td><td>{{ l.stage.value }}</td><td>{{ l.assigned_to or '' }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

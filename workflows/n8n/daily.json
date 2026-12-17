@@ -1,0 +1,113 @@
+{
+  "name": "HomeState daily intelligence",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 6 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c3fbe3ca-251f-442e-a211-3ff1d33c8904"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.HOMESTATE_URL}}/api/jobs/daily",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 1800000
+        }
+      },
+      "name": "Run job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "id": "88a982e8-359a-441e-a8ef-09c2df83b450",
+      "notes": "Create an 'HTTP Basic Auth' credential with ADMIN_USER / ADMIN_PASSWORD and select it here."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ JSON.stringify($json).includes('\"error\"') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      },
+      "name": "Any step failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "id": "b255505d-eb54-41eb-9898-6f91fbd8e828"
+    },
+    {
+      "parameters": {
+        "content": "Daily 06:15 ET: SPC storms, new permits, storm matching, rescoring, daily report, high-priority alerts. Connect the 'true' branch of 'Any step failed?' to Slack/Email."
+      },
+      "name": "Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ],
+      "id": "dd21de34-b81d-44f6-9691-15be5688ead5"
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Run job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run job": {
+      "main": [
+        [
+          {
+            "node": "Any step failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/New_York"
+  }
+}

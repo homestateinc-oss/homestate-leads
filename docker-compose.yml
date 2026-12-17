@@ -1,0 +1,20 @@
+# Local production-like stack: Postgres + app + n8n scheduler.
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: homestate, POSTGRES_PASSWORD: homestate, POSTGRES_DB: homestate}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  app:
+    build: .
+    env_file: .env
+    environment: {DATABASE_URL: "postgresql+psycopg://homestate:homestate@db:5432/homestate"}
+    ports: ["8000:8000"]
+    depends_on: [db]
+  n8n:
+    image: n8nio/n8n:latest
+    ports: ["5678:5678"]
+    environment:
+      GENERIC_TIMEZONE: America/New_York
+      HOMESTATE_URL: http://app:8000
+    volumes: [n8ndata:/home/node/.n8n]
+volumes: {pgdata: {}, n8ndata: {}}

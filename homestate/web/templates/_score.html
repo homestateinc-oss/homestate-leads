@@ -1,0 +1,1 @@
+{% macro score(v) -%}<span class="score {{ 's5' if v>=90 else 's4' if v>=75 else 's3' if v>=60 else 's2' if v>=40 else 's1' }}" title="{{ v }}/100">{{ v }}</span>{%- endmacro %}

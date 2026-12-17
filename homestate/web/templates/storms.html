@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card"><h2 style="margin-top:0">Storm events (last {{ days }} days)</h2>
+<p class="note">Verified = NOAA SPC/NCEI ground report. A report shows severe weather occurred near a point; it does not show that any particular roof was damaged. Use these as inspection-marketing territories only.</p>
+<table><tr><th>Date</th><th>Type</th><th>Magnitude</th><th>Location</th><th>Verified</th><th>Tracked properties within 3 mi</th><th>ZIP codes</th><th>Source</th></tr>
+{% for r in report %}<tr><td>{{ r.date }}</td><td>{{ r.type }}</td><td>{{ r.magnitude or '' }}{{ '"' if r.type=='hail' and r.magnitude }}{{ ' mph' if r.type=='wind' and r.magnitude }}</td>
+<td>{{ r.location }}</td><td>{{ '✓' if r.verified else 'warning only' }}</td><td class="n">{{ r.properties_nearby }}</td><td>{{ r.zips|join(', ') }}</td>
+<td>{% if r.source_url %}<a href="{{ r.source_url }}" target="_blank">{{ r.source }}</a>{% else %}{{ r.source }}{% endif %}</td></tr>{% endfor %}
+</table>{% if not report %}<p class="muted">No storm events stored. Run <code>homestate ingest-storms</code>.</p>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card"><form class="inline"><select name="county"><option value="">All counties</option>{% for t in territories %}<option value="{{ t.fips }}" {{ 'selected' if county==t.fips }}>{{ t.name }}</option>{% endfor %}</select><button>Show</button></form>
+<p class="note">Neighborhood (census tract) replacement-demand index from ACS: housing age 45%, single-family share 25%, owner occupancy 20%, home density 10%. For targeting marketing, not for judging any single home.</p>
+<table><tr><th>Tract</th><th>County</th><th class="n">Index</th><th class="n">Median built</th><th class="n">Owner-occ.</th><th class="n">Single-family</th><th class="n">Median value</th><th>Recommended tactics</th></tr>
+{% for p in plans %}<tr><td>{{ p.name }}</td><td>{{ p.county }}</td><td class="n">{{ p.area_score }}</td><td class="n">{{ p.median_year_built or '' }}</td>
+<td class="n">{{ "{:.0%}".format(p.owner_occupied_rate) if p.owner_occupied_rate is not none }}</td><td class="n">{{ "{:.0%}".format(p.sfd_share) if p.sfd_share is not none }}</td>
+<td class="n">{{ "${:,.0f}".format(p.median_home_value) if p.median_home_value }}</td><td>{% for t in p.tactics %}<span class="pill">{{ t }}</span>{% endfor %}</td></tr>{% endfor %}
+</table>{% if not plans %}<p class="muted">No tract data yet. Run <code>homestate ingest-census</code> (needs CENSUS_API_KEY).</p>{% endif %}</div>
+{% endblock %}

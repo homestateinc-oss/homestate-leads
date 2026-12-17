@@ -1,0 +1,5 @@
+# Alternative to n8n: system cron on the app host (times are America/New_York; set CRON_TZ if supported).
+CRON_TZ=America/New_York
+15 6 * * *   cd /srv/homestate-leads && homestate run daily   >> logs/daily.log 2>&1
+30 7 * * 1   cd /srv/homestate-leads && homestate run weekly  >> logs/weekly.log 2>&1
+0 3 1 * *    cd /srv/homestate-leads && homestate run monthly >> logs/monthly.log 2>&1

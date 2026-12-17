@@ -1,0 +1,2 @@
+address_line,city,state,zip,county_fips,parcel_id,year_built,sqft,property_class,occupancy,last_sale_date,lat,lon
+1 Sample Ct,Rockville,MD,20850,24031,SAMPLE-1,1978,2100,single_family,owner_occupied,2025-08-15,39.08,-77.15

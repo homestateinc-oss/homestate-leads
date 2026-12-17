@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ company() }}{% endblock %}</title>
+<style>
+.viz-root, body {
+  color-scheme: light;
+  --surface-0:#f6f6f4; --surface-1:#ffffff; --border:#e2e2de;
+  --text-primary:#191919; --text-secondary:#666666;
+  --accent:#257de0;
+  /* sequential blue ramp for score (magnitude): light -> dark */
+  --seq-1:#cfe2f8; --seq-2:#8fbcef; --seq-3:#4a93e4; --seq-4:#1f63b8; --seq-5:#123f78;
+  --good:#008a17; --warn:#b26b00; --critical:#c62828;
+}
+@media (prefers-color-scheme: dark) {
+  body { color-scheme: dark; --surface-0:#111; --surface-1:#191919; --border:#333; --text-primary:#efefef;
+         --text-secondary:#9c9c9c; --accent:#338ced;
+         --seq-1:#1d3550; --seq-2:#25507f; --seq-3:#338ced; --seq-4:#7fb5f2; --seq-5:#cfe2f8;
+         --good:#0aac23; --warn:#d28e05; --critical:#eb6263; }
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--surface-0);color:var(--text-primary)}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{display:flex;gap:18px;align-items:center;padding:10px 20px;background:var(--surface-1);border-bottom:1px solid var(--border);flex-wrap:wrap}
+header strong{margin-right:12px}
+main{padding:20px;max-width:1400px;margin:0 auto}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.tile .v{font-size:24px;font-weight:600}.tile .l{color:var(--text-secondary);font-size:12px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text-secondary);font-weight:500;font-size:12px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--text-secondary)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--border);font-size:12px;margin:1px}
+.score{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:1px 6px;font-weight:600}
+.s5{background:var(--seq-5);color:#fff}.s4{background:var(--seq-4);color:#fff}.s3{background:var(--seq-3);color:#fff}
+.s2{background:var(--seq-2);color:var(--text-primary)}.s1{background:var(--seq-1);color:var(--text-primary)}
+.bar{height:10px;border-radius:0 4px 4px 0;background:var(--accent);min-width:2px}
+.ok{color:var(--good)}.no{color:var(--critical)}
+input,select,textarea,button{font:inherit;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary)}
+button{background:var(--accent);color:#fff;border:none;cursor:pointer}
+form.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{font-size:12px;color:var(--text-secondary)}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+{% block header %}
+<header><strong>{{ company() }} · Lead Intelligence</strong>
+<a href="/dashboard">Dashboard</a><a href="/leads?min_score=60">Leads</a><a href="/storms">Storms</a>
+<a href="/neighborhoods">Neighborhoods</a><a href="/campaigns">Campaigns</a><a href="/quote" target="_blank">Quote form</a><a href="/chat" target="_blank">AI assistant</a></header>
+{% endblock %}
+<main>{% block body %}{% endblock %}</main>
+</body></html>

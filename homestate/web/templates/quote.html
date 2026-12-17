@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block header %}{% endblock %}
+{% block body %}
+<div class="card" style="max-width:640px;margin:auto">
+<h2 style="margin-top:0">Request a free {{ 'gutter' if service=='gutter' else 'roof' }} inspection</h2>
+<form method="post" action="/quote">
+<input type="hidden" name="campaign" value="{{ campaign or '' }}">
+<div style="position:absolute;left:-5000px" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+<p><label>I'm interested in<br><select name="service">
+  {% for v,l in [('roof','Roof replacement'),('gutter','Gutter replacement / gutter guards'),('both','Roof and gutters'),('unsure','Not sure - inspection')] %}<option value="{{ v }}" {{ 'selected' if v==service }}>{{ l }}</option>{% endfor %}</select></label></p>
+<p><label>Street address<br><input name="address_line" required style="width:100%"></label></p>
+<p><label>ZIP code<br><input name="zip" required pattern="\d{5}" style="width:120px"></label></p>
+<p><label>Your name<br><input name="name" required style="width:100%"></label></p>
+<p><label>Phone<br><input name="phone" type="tel" style="width:100%"></label></p>
+<p><label>Email<br><input name="email" type="email" style="width:100%"></label></p>
+<p><label>Preferred inspection days/times<br><input name="preferred_date" style="width:100%"></label></p>
+<p><label>Anything we should know? (leaks, recent storm, age of roof)<br><textarea name="message" rows="3" style="width:100%"></textarea></label></p>
+<p class="note">By submitting, you ask {{ company() }} to contact you by phone, text or email about this request.</p>
+<p><label><input type="checkbox" name="sms_consent" value="1"> <span class="note">{{ sms_text }}</span></label></p>
+<p><label><input type="checkbox" name="email_consent" value="1"> <span class="note">{{ email_text }}</span></label></p>
+<button>Request inspection</button></form></div>
+{% endblock %}

@@ -1,0 +1,64 @@
+# Lead scoring weights. Change these only through `homestate calibrate` recommendations
+# reviewed by a person, never automatically. See docs/04-lead-scoring.md.
+version: 1
+
+roof:
+  max_points:
+    age: 40            # estimated roof age
+    storm: 25          # storm exposure
+    intent: 30         # active homeowner intent
+    property_fit: 10   # single-family, owner-occupied, size
+    life_event: 5      # recent purchase
+    renovation: 5      # recent major renovation permit (non-roof)
+  life_expectancy_years: 22         # asphalt architectural shingles, mid-Atlantic
+  age_full_points_at: 25
+  age_starts_at: 12
+  inferred_age_discount: 0.7        # roof age inferred from construction year; permit history not checked
+  inferred_age_discount_permits_checked: 0.9   # full permit history checked, no replacement found
+  recent_replacement_years: 10      # roof permit within N years => strong penalty
+  recent_replacement_penalty: 45
+
+gutter:
+  max_points:
+    age: 35
+    storm: 10
+    intent: 30
+    property_fit: 10
+    bundle: 15         # strong roof opportunity => bundled gutter replacement
+    life_event: 5
+  age_full_points_at: 25
+  age_starts_at: 15
+  inferred_age_discount: 0.7
+  inferred_age_discount_permits_checked: 0.85
+  recent_replacement_years: 10
+  recent_replacement_penalty: 40
+
+storm:
+  verified_hail_inches: 1.0         # NWS severe hail threshold
+  verified_wind_mph: 58             # NWS severe wind threshold
+  radius_miles: 3.0
+  lookback_days: 540
+  unverified_discount: 0.35         # NWS warning area only, no ground report
+
+caps:
+  # Guardrails: weak evidence can never produce a high-confidence lead.
+  age_only: 59                      # only construction-year / age evidence
+  unverified_storm_only: 59         # only an unverified storm signal (plus age)
+  no_intent_no_verified_storm: 74   # anything without active intent or a verified storm
+  strong_requires_intent_for_90: true
+
+# Minimum score when the homeowner has actively asked for this service (purchase intent outranks
+# property characteristics). Applied after caps.
+intent_floors:
+  inbound_inquiry: 82
+  referral: 78
+  inspection_finding: 85      # staff found poor/failing condition
+  public_request: 65
+  reported_problem_bonus: 8   # homeowner reports a leak or suspected storm damage
+
+classes:
+  - {min: 90, label: "Highest priority"}
+  - {min: 75, label: "Strong opportunity"}
+  - {min: 60, label: "Moderate opportunity"}
+  - {min: 40, label: "Long-term marketing"}
+  - {min: 0,  label: "Low priority"}

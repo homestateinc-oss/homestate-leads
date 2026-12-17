@@ -1,0 +1,126 @@
+# Public data source registry. Every endpoint below must be checked with
+#   homestate sources check
+# before scheduling, because county GIS services move and rename fields without notice.
+# status: verified = probed and field map confirmed; to_verify = documented but not yet probed from production.
+# field_map maps our canonical property fields -> the source's attribute names.
+
+sources:
+  md_sdat:
+    kind: arcgis
+    description: "Maryland SDAT parcel points via MD iMAP (statewide; covers every MD county we serve)"
+    url: "https://geodata.md.gov/imap/rest/services/PlanningCadastre/MD_ParcelPoints/MapServer/0"
+    county_field: JURSCODE
+    county_values: {"24031": MONT, "24027": HOWA, "24033": PRIN, "24021": FRED, "24003": ANNE, "24013": CARR}
+    where_extra: "RESITYP = 'SF'"          # SDAT residential type: standard single-family unit
+    status: to_verify
+    license: "Public record (Maryland Dept. of Assessments & Taxation). Free; attribution requested."
+    field_map:
+      parcel_id: ACCTID
+      address_line: ADDRESS
+      city: CITY
+      zip: ZIPCODE
+      year_built: YEARBLT
+      sqft: SQFTSTRC
+      land_use: DESCLU
+      residential_type: RESITYP
+      owner_occupancy_code: OOI          # H = principal residence (homestead), N = not
+      last_sale_date: TRADATE
+      lat: LATITUDE
+      lon: LONGITUDE
+
+  fairfax:
+    kind: arcgis
+    description: "Fairfax County Tax Administration real estate (parcels + dwelling data) via county open data"
+    url: "https://www.fairfaxcounty.gov/mercator/rest/services/OpenData/OpenData_A6/MapServer/0"
+    status: to_verify
+    license: "Fairfax County open data terms"
+    field_map:
+      parcel_id: PIN
+      address_line: PROPERTY_ADDRESS
+      zip: ZIP
+      year_built: YEAR_BUILT
+      sqft: LIVING_AREA
+      land_use: LAND_USE_CODE
+      last_sale_date: SALE_DATE
+
+  arlington:
+    kind: arcgis
+    description: "Arlington County real estate property data (open data portal)"
+    url: "https://gis2.arlingtonva.us/arlgis/rest/services/public/Property/MapServer/0"
+    status: to_verify
+    license: "Arlington County open data terms"
+    field_map:
+      parcel_id: RPCMSTR
+      address_line: PROPERTYADDRESS
+      zip: ZIPCODE
+      year_built: YEARBUILT
+      sqft: GROSSFLOORAREA
+      land_use: PROPERTYCLASS
+
+  dc_cama:
+    kind: arcgis
+    description: "DC Computer Assisted Mass Appraisal - Residential (Open Data DC)"
+    url: "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Property_and_Land_WebMercator/MapServer/25"
+    status: to_verify
+    license: "Open Data DC (CC BY 4.0)"
+    field_map:
+      parcel_id: SSL
+      year_built: AYB
+      sqft: GBA
+      last_sale_date: SALEDATE
+
+  # ----- Permits (roof / gutter / renovation history) -----
+  montgomery_permits:
+    kind: socrata
+    description: "Montgomery County MD residential building permits (dataMontgomery)"
+    domain: "data.montgomerycountymd.gov"
+    dataset_id: "m88u-pqki"
+    county_fips: "24031"
+    status: to_verify
+    field_map:
+      permit_id: permitno
+      address_line: stno_stname   # some datasets split house number / street; adapter joins if needed
+      zip: zip
+      issued_date: issueddate
+      description: description
+      work_type: worktype
+
+  howard_permits:
+    kind: arcgis
+    description: "Howard County building permits (Howard County open data / ArcGIS Hub)"
+    url: "https://data.howardcountymd.gov/arcgis/rest/services/Permits/MapServer/0"
+    county_fips: "24027"
+    status: to_verify
+    field_map: {permit_id: PERMIT_NUM, address_line: ADDRESS, zip: ZIP, issued_date: ISSUE_DATE, description: DESCRIPTION}
+
+  dc_permits:
+    kind: arcgis
+    description: "DC building permits (Open Data DC, one layer per year)"
+    url: "https://maps2.dcgis.dc.gov/dcgis/rest/services/FEEDS/DCRA/MapServer/0"
+    county_fips: "11001"
+    status: to_verify
+    field_map: {permit_id: PERMIT_ID, address_line: FULL_ADDRESS, zip: ZIPCODE, issued_date: ISSUE_DATE, description: DESC_OF_WORK}
+
+  # ----- Weather -----
+  spc_reports:
+    kind: spc_csv
+    description: "NOAA Storm Prediction Center daily local storm reports (hail/wind/tornado)"
+    url_template: "https://www.spc.noaa.gov/climo/reports/{yymmdd}_rpts_filtered_{kind}.csv"
+    status: verified_format
+  nws_alerts:
+    kind: nws
+    description: "National Weather Service active alerts (warnings polygons) - area-level, unverified signal"
+    url: "https://api.weather.gov/alerts/active?area=MD,VA,DC"
+    status: verified_format
+  ncei_storm_events:
+    kind: bulk_csv
+    description: "NOAA NCEI Storm Events Database (historical, verified, ~75-day lag)"
+    url: "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/"
+    status: documented
+
+  # ----- Area statistics -----
+  census_acs:
+    kind: census
+    description: "ACS 5-year: median year structure built, tenure, units in structure, home value (tract level)"
+    url: "https://api.census.gov/data/2023/acs/acs5"
+    status: verified_format   # API now requires CENSUS_API_KEY

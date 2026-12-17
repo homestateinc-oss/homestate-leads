@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block header %}{% endblock %}
+{% block body %}<div class="card" style="max-width:640px;margin:auto"><h2>Thank you!</h2>
+<p>We received your request{% if lead %} (reference {{ lead.code }}){% endif %}. Our team will contact you shortly to confirm an inspection time.</p>
+<p class="note">Our inspectors assess roofs in person. Estimates and any insurance questions are handled by our qualified staff after the inspection.</p></div>{% endblock %}

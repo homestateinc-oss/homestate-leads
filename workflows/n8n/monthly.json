@@ -1,0 +1,113 @@
+{
+  "name": "HomeState monthly refresh",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 3 1 * *"
+            }
+          ]
+        }
+      },
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f0979589-97dd-4351-830c-dbfeeac7c97c"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.HOMESTATE_URL}}/api/jobs/monthly",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 1800000
+        }
+      },
+      "name": "Run job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "id": "e0c3a549-5a08-4f9f-954a-0071d5919a8c",
+      "notes": "Create an 'HTTP Basic Auth' credential with ADMIN_USER / ADMIN_PASSWORD and select it here."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ JSON.stringify($json).includes('\"error\"') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      },
+      "name": "Any step failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "id": "3586c4be-a924-403f-b13c-406f929d9d3c"
+    },
+    {
+      "parameters": {
+        "content": "1st of month 03:00 ET: Census ACS refresh, Tier 1 parcel refresh, rescoring, monthly growth report + calibration."
+      },
+      "name": "Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ],
+      "id": "55d55a29-8229-4d9b-95d4-97906afa42bd"
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Run job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run job": {
+      "main": [
+        [
+          {
+            "node": "Any step failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/New_York"
+  }
+}

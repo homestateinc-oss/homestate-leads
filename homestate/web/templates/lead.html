@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% from "_score.html" import score %}
+{% block body %}
+<div class="card">
+  <h2 style="margin:0">{{ lead.code }} · {{ p.address_line }}, {{ p.city or '' }} {{ p.state or '' }} {{ p.zip }}</h2>
+  <div class="muted">{{ county_name(p.county_fips) }} · Parcel {{ p.parcel_id or 'n/a' }} · {{ p.property_class.replace('_',' ') }} · built {{ p.year_built or 'unknown' }} · {{ "{:,}".format(p.sqft) if p.sqft else '?' }} sq ft · occupancy: {{ p.occupancy }}{% if p.occupancy_basis %} <span class="note">({{ p.occupancy_basis }})</span>{% endif %}</div>
+  <p>Overall {{ score(lead.score) }} <b>{{ lead.classification }}</b> · roof {{ lead.roof_score }} · gutter {{ lead.gutter_score }} · confidence <b>{{ lead.confidence }}</b> · stage <b>{{ lead.stage.value }}</b></p>
+  {% for c in lead.categories %}<span class="pill">{{ c }}</span>{% endfor %}
+  <p class="note">{{ lead.explanation.get('disclaimer','') }}</p>
+</div>
+<div class="grid g2">
+{% for svc in ['roof','gutter'] %}{% set ex = lead.explanation.get(svc, {}) %}
+<div class="card"><h3 style="margin-top:0">{{ svc|capitalize }} score {{ ex.get('score') }}</h3>
+<table><tr><th>Factor</th><th class="n">Points</th><th>Why</th><th>Verified</th></tr>
+{% for f in ex.get('factors', []) %}<tr><td>{{ f.factor }}</td><td class="n">{{ f.points }}{% if f.max %} / {{ f.max }}{% endif %}</td><td>{{ f.reason }}</td><td>{{ '✓' if f.verified else '—' }}</td></tr>{% endfor %}
+</table>{% for c in ex.get('caps', []) %}<p class="note">⚠ {{ c }}</p>{% endfor %}</div>
+{% endfor %}
+</div>
+<div class="card"><h3 style="margin-top:0">Evidence & sources</h3>
+<table><tr><th>Kind</th><th>Summary</th><th>Source</th><th>Observed</th><th>Collected</th><th>Verified</th></tr>
+{% for e in p.evidence|sort(attribute='collected_at', reverse=True) %}<tr><td>{{ e.kind.value }}</td><td>{{ e.summary }}</td>
+<td>{% if e.source_url and e.source_url.startswith('http') %}<a href="{{ e.source_url }}" target="_blank">{{ e.source_name }}</a>{% else %}{{ e.source_name }}{% endif %}</td>
+<td>{{ e.observed_on or '' }}</td><td>{{ e.collected_at.date() }}</td><td>{{ '✓' if e.verified else 'inferred' }}</td></tr>{% endfor %}
+</table></div>
+<div class="grid g2">
+<div class="card"><h3 style="margin-top:0">Contact & permission</h3>
+{% if contact %}<p>{{ contact.name or '' }} · {{ contact.phone or '' }} · {{ contact.email or '' }}<br><span class="note">Source: {{ contact.source }} {{ contact.source_detail or '' }} · obtained {{ contact.obtained_at.date() }}</span></p>
+<table><tr><th>Channel</th><th>Purpose</th><th>Type</th><th>Captured</th><th>Status</th></tr>
+{% for c in contact.consents %}<tr title="{{ c.disclosure_text }}"><td>{{ c.channel }}</td><td>{{ c.purpose }}</td><td>{{ c.consent_type }}</td><td>{{ c.captured_at.date() }}</td><td>{{ 'revoked ' ~ c.revoked_at.date() if c.revoked_at else 'active' }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No contact information. Discovered properties are reachable by direct mail only, unless the homeowner contacts us or a licensed source provides contact data with a lawful basis.</p>{% endif %}
+<h4>Can we contact? (marketing)</h4>
+<table>{% for ch, d in checks.items() %}<tr><td>{{ ch }}</td><td class="{{ 'ok' if d.allowed else 'no' }}">{{ 'Allowed' if d.allowed else 'Blocked' }}</td><td class="note">{{ d.reasons|join('; ') }}</td></tr>{% endfor %}</table>
+<h4>Transactional (their own request)</h4>
+<table>{% for ch, d in tchecks.items() %}<tr><td>{{ ch }}</td><td class="{{ 'ok' if d.allowed else 'no' }}">{{ 'Allowed' if d.allowed else 'Blocked' }}</td><td class="note">{{ d.reasons|join('; ') }}</td></tr>{% endfor %}</table>
+</div>
+<div class="card"><h3 style="margin-top:0">Update pipeline</h3>
+<form method="post" action="/leads/{{ lead.id }}/stage">
+<p><select name="stage">{% for s in stages %}<option value="{{ s.value }}" {{ 'selected' if s==lead.stage }}>{{ s.value }}</option>{% endfor %}</select>
+<input name="assigned_to" placeholder="Assign to" value="{{ lead.assigned_to or '' }}">
+<input type="date" name="follow_up_date" value="{{ lead.follow_up_date or '' }}"></p>
+<p><input name="actual_value" placeholder="Won value $" value="{{ lead.actual_value or '' }}"> <input name="note" placeholder="Note" style="width:50%"> <button>Save</button></p></form>
+<h3>Record inspection finding <span class="note">(qualified staff only)</span></h3>
+<form method="post" action="/leads/{{ lead.id }}/finding" class="inline">
+<label>Roof <select name="roof_condition">{% for c in ['good','fair','poor','failing'] %}<option>{{ c }}</option>{% endfor %}</select></label>
+<label>Gutters <select name="gutter_condition">{% for c in ['good','fair','poor','failing'] %}<option>{{ c }}</option>{% endfor %}</select></label>
+<input name="inspector" placeholder="Inspector" required><input name="note" placeholder="Notes"><button>Save finding</button></form>
+<h3>History</h3><table>{% for h in lead.history %}<tr><td>{{ h.at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ h.to_stage }}</td><td>{{ h.by }}</td><td class="note">{{ h.note or '' }}</td></tr>{% endfor %}</table>
+<h3>Notes</h3><pre style="white-space:pre-wrap">{{ lead.notes or '' }}</pre>
+</div></div>
+{% endblock %}
