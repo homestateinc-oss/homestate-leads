@@ -22,6 +22,15 @@ def test_agent_insurance_question_is_deflected():
     c, _ = sales.start()
     c, msg = sales.handle(c, "Will my insurance cover a new roof?")
     assert "can't promise" in msg and "insurance" in c.escalate
+    assert c.step == "service" and c.service is None  # question is not taken as an answer
+
+
+def test_question_at_name_step_is_not_a_name():
+    c, _ = sales.start()
+    for said in ["roof", "1 Demo Ct 20850", "not sure", "no", "Monday"]:
+        c, _ = sales.handle(c, said)
+    c, msg = sales.handle(c, "How much does a new roof cost?")
+    assert c.step == "name" and c.name is None and "written estimate" in msg
 
 
 def _client(s):

@@ -225,6 +225,11 @@ def handle(c: Conversation, text: str) -> tuple[Conversation, str]:
         if kw in low and topic not in c.escalate:
             c.escalate.append(topic)
             prefix += SENSITIVE_REPLY[topic]
+    if prefix and "?" in text and c.step != "done":
+        # A question, not an answer: answer it and ask the current question again.
+        reply = prefix + _render(c.step, c)
+        c.transcript.append({"role": "assistant", "text": reply})
+        return c, reply
     if c.step == "done":
         reply = prefix + "Thanks! Your request is with our team and someone will follow up shortly."
         c.transcript.append({"role": "assistant", "text": reply})
