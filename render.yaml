@@ -1,0 +1,76 @@
+# Render Blueprint: one web app, one Postgres database and three scheduled jobs, all in the
+# Virginia region (closest to the DC metro). Deploy: Render dashboard > New > Blueprint > pick this repo.
+# Values marked "sync: false" are asked for once, when you create the Blueprint.
+databases:
+  - name: homestate-db
+    plan: basic-256mb
+    region: virginia
+    databaseName: homestate
+    user: homestate
+
+services:
+  - type: web
+    name: homestate
+    runtime: docker
+    plan: starter
+    region: virginia
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: homestate-db, property: connectionString }
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD          # protects the dashboard; use a long, unique password
+        sync: false
+      - key: COMPANY_NAME
+        sync: false
+      - key: COMPANY_POSTAL_ADDRESS  # CAN-SPAM: a real physical postal address
+        sync: false
+      - key: COMPANY_PHONE
+        sync: false
+      - key: COMPANY_LICENSES        # e.g. "MHIC #123456 · VA DPOR Class A #2705..."; MD requires MHIC # in ads
+        sync: false
+      - key: NWS_USER_AGENT          # e.g. "homestate-leads (you@yourdomain.com)"; weather.gov requires a contact
+        sync: false
+      - key: CENSUS_API_KEY          # free: api.census.gov/data/key_signup.html
+        sync: false
+      - key: ANTHROPIC_API_KEY       # optional; the assistant falls back to rule-based extraction without it
+        sync: false
+      - key: SLACK_WEBHOOK_URL       # optional; new-lead alerts
+        sync: false
+      - key: HOMESTATE_AI_MODEL
+        value: claude-opus-5-5
+
+  # Scheduled workflows (times are UTC; 10:00 UTC = 5-6 AM Eastern).
+  - type: cron
+    name: homestate-daily
+    runtime: docker
+    plan: starter
+    region: virginia
+    schedule: "0 10 * * *"
+    dockerCommand: homestate run daily
+    envVars: &jobenv
+      - key: DATABASE_URL
+        fromDatabase: { name: homestate-db, property: connectionString }
+      - key: CENSUS_API_KEY
+        fromService: { type: web, name: homestate, envVarKey: CENSUS_API_KEY }
+      - key: NWS_USER_AGENT
+        fromService: { type: web, name: homestate, envVarKey: NWS_USER_AGENT }
+      - key: SLACK_WEBHOOK_URL
+        fromService: { type: web, name: homestate, envVarKey: SLACK_WEBHOOK_URL }
+  - type: cron
+    name: homestate-weekly
+    runtime: docker
+    plan: starter
+    region: virginia
+    schedule: "0 11 * * 1"
+    dockerCommand: homestate run weekly
+    envVars: *jobenv
+  - type: cron
+    name: homestate-monthly
+    runtime: docker
+    plan: starter
+    region: virginia
+    schedule: "0 12 1 * *"
+    dockerCommand: homestate run monthly
+    envVars: *jobenv

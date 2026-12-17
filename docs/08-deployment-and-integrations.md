@@ -41,6 +41,21 @@ For a managed setup, use Render/Railway/Fly.io for the container and Supabase fo
 on first start (`homestate init-db`). `db/schema.sql` is available if you'd rather apply DDL in the
 Supabase SQL editor.
 
+### Render (one-click, works from a phone)
+
+`render.yaml` sets up the web app, a Postgres database and the daily/weekly/monthly jobs in Render's
+Virginia region (about $7 web + $6 database + a few dollars of job runtime per month).
+
+1. Sign in at render.com with GitHub and allow it to see `homestate-leads`.
+2. **New > Blueprint**, pick the repo and the branch that has `render.yaml`.
+3. Fill in the values it asks for (admin password, company name/address/phone/licenses, NWS contact,
+   Census key; Anthropic key and Slack webhook are optional) and click **Apply**.
+4. When the deploy turns green, open `https://<your-app>.onrender.com/dashboard` and sign in as `admin`.
+   The homeowner pages are `/quote` and `/chat`.
+
+Render's `postgres://` URL is converted to the psycopg driver automatically. Report files written by
+the jobs are not kept between runs on Render; the data they produce stays in the database.
+
 ## 8.3 First data load (production)
 
 ```bash

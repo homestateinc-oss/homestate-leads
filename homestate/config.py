@@ -28,9 +28,17 @@ def _load_dotenv() -> None:
 _load_dotenv()
 
 
+def _db_url(url: str) -> str:
+    """Hosts such as Render and Heroku hand out postgres:// URLs; SQLAlchemy needs the psycopg (v3) driver named."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 @dataclass(frozen=True)
 class Settings:
-    database_url: str = field(default_factory=lambda: os.environ.get("DATABASE_URL", "sqlite:///homestate.db"))
+    database_url: str = field(default_factory=lambda: _db_url(os.environ.get("DATABASE_URL", "sqlite:///homestate.db")))
     admin_user: str = field(default_factory=lambda: os.environ.get("ADMIN_USER", "admin"))
     admin_password: str = field(default_factory=lambda: os.environ.get("ADMIN_PASSWORD", ""))
     company_name: str = field(default_factory=lambda: os.environ.get("COMPANY_NAME", "HomeState Roofing & Gutters"))
