@@ -1,0 +1,45 @@
+{% extends "public.html" %}
+{% block head2 %}<style>
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px}
+@media(max-width:800px){.two{grid-template-columns:1fr}}
+.ticks{list-style:none;padding:0;margin:0}.ticks li{padding:8px 0 8px 30px;position:relative;border-bottom:1px solid var(--border)}
+.ticks li::before{content:"";position:absolute;left:0;top:11px;width:18px;height:18px;border-radius:50%;background:var(--good-bg);box-shadow:inset 0 0 0 2px var(--good)}
+.fact{background:var(--surface-2);border-radius:16px;padding:16px;margin-top:18px}
+.fact b{font:800 28px Manrope,sans-serif;display:block}
+.links a{display:inline-block;margin:4px 6px 4px 0;padding:6px 12px;border-radius:999px;background:var(--surface-2);font-size:13px}
+details{border-bottom:1px solid var(--border);padding:12px 0}summary{font-weight:600;cursor:pointer}
+section{margin-top:26px}
+</style>{% endblock %}
+{% block hero %}
+<h1>{{ sv.name }} in <em>{{ area.label if area.state != 'DC' else 'Washington, DC' }}</em></h1>
+<p>{{ sv.lede }} Serving homeowners throughout {{ area.full }}.</p>
+<p style="margin-top:22px"><a class="btn" href="/quote?service={{ sv.key if sv.key != 'storm' else 'unsure' }}{{ '&' ~ qs if qs }}">Get a free inspection</a>
+<a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.3);margin-left:8px" href="/chat{{ '?' ~ qs if qs }}">Book online</a>
+{% if settings().company_phone %}<span style="color:#bcd6da;margin-left:10px;white-space:nowrap">or call {{ settings().company_phone }}</span>{% endif %}</p>
+{% endblock %}
+{% block body %}
+<div class="panel"><div class="two">
+<div>
+  <h2 style="margin-top:0">{{ sv.short }} for {{ area.label }} homes</h2>
+  <ul class="ticks">{% for p in sv.points %}<li>{{ p }}</li>{% endfor %}</ul>
+  {% if facts.median_year_built %}
+  <section><h3>Homes in {{ area.label }}</h3>
+  <p>According to public property records, the single-family homes and townhouses we track in {{ area.full }} have a median build year of {{ facts.median_year_built }}, and about {{ facts.share_pre_1995 }}% were built before 1995.
+  {% if service in ['roofing','storm-damage-inspection'] %}Asphalt shingle roofs commonly last about 20 to 30 years, so a roof that has never been replaced on an older home is worth having inspected.{% else %}Gutters on older homes have often been through decades of freeze-thaw cycles and leaf seasons, so sagging, leaking seams and overflow are common reasons to replace them.{% endif %}
+  Only an in-person inspection can tell you the condition of your home.</p></section>
+  {% else %}
+  <section><h3>Why homeowners in {{ area.label }} call us</h3>
+  <p>{% if service == 'gutters' or service == 'gutter-guards' %}Heavy summer storms and a long fall leaf season are hard on gutters across the region. Overflowing or sagging gutters send water toward fascia, siding and foundations, so it pays to catch problems early.{% elif service == 'storm-damage-inspection' %}The DC region sees severe thunderstorms with hail and damaging winds most years, mostly from spring through summer. Damage is not always visible from the ground, which is why an inspection is worthwhile after a major storm.{% else %}Many homes in the region still have their original roof or one that is approaching the end of its expected life. Curling or missing shingles, granules in the gutters and attic stains are common signs that it is time for an inspection.{% endif %}
+  Our inspector checks in person, takes photos and explains what they find.</p></section>
+  {% endif %}
+  <section><h3>Questions about {{ sv.short|lower }}</h3>{% for q, a in sv.faq %}<details {{ 'open' if loop.first }}><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</section>
+</div>
+<div>
+  <div class="fact"><span class="muted">Free on-site</span><b>Inspection &amp; estimate</b><span class="muted">No obligation. Written estimate with options.</span>
+    <p style="margin:14px 0 0"><a class="btn" style="width:100%;text-align:center" href="/quote?service={{ sv.key if sv.key != 'storm' else 'unsure' }}{{ '&' ~ qs if qs }}">Request inspection</a></p></div>
+  <section class="links"><h3>Other services in {{ area.label }}</h3>{% for k, v in SERVICES.items() if k != service %}<a href="/{{ k }}/{{ area.slug }}">{{ v.name }}</a>{% endfor %}</section>
+  <section class="links"><h3>Nearby areas</h3>{% for a in nearby %}<a href="/{{ service }}/{{ a.slug }}">{{ sv.short }} in {{ a.label }}</a>{% endfor %}</section>
+  {% if settings().company_licenses %}<p class="note" style="margin-top:20px">{{ settings().company_licenses }}</p>{% endif %}
+  <p class="note">We can't promise insurance coverage or approval; that decision belongs to your insurer.</p>
+</div></div></div>
+{% endblock %}

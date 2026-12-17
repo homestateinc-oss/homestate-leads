@@ -1,4 +1,24 @@
 {% extends "base.html" %}
+{% block meta %}{% set cfg = settings() %}
+{% if meta is defined and meta %}<meta name="description" content="{{ meta.description }}">
+<link rel="canonical" href="{{ meta.canonical }}">
+<meta property="og:type" content="website"><meta property="og:title" content="{{ meta.title }}">
+<meta property="og:description" content="{{ meta.description }}"><meta property="og:url" content="{{ meta.canonical }}">{% endif %}
+{% if cfg.google_site_verification %}<meta name="google-site-verification" content="{{ cfg.google_site_verification }}">{% endif %}
+{% for sc in (schema if schema is defined else []) %}<script type="application/ld+json">{{ sc|tojson }}</script>
+{% endfor %}
+{% if cfg.ga4_id or cfg.google_ads_id %}<script async src="https://www.googletagmanager.com/gtag/js?id={{ cfg.ga4_id or cfg.google_ads_id }}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());
+{% if cfg.ga4_id %}gtag('config',{{ cfg.ga4_id|tojson }});{% endif %}{% if cfg.google_ads_id %}gtag('config',{{ cfg.google_ads_id|tojson }});{% endif %}</script>{% endif %}
+{% if cfg.meta_pixel_id %}<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',{{ cfg.meta_pixel_id|tojson }});fbq('track','PageView');</script>{% endif %}
+<script>
+/* Count a booked inspection in GA4, Google Ads and Meta when those IDs are configured. */
+window.hsConversion = function () {
+  if (window.gtag) { gtag('event', 'generate_lead'); {% if cfg.google_ads_id and cfg.google_ads_conversion_label %}gtag('event', 'conversion', {send_to: {{ (cfg.google_ads_id ~ '/' ~ cfg.google_ads_conversion_label)|tojson }}});{% endif %} }
+  if (window.fbq) fbq('track', 'Lead');
+};
+</script>
+{% endblock %}
 {% block head %}<style>
 body{background:var(--surface-0)}
 .hero{background:radial-gradient(1200px 400px at 80% -10%,#155a64 0%,transparent 60%),var(--brand);color:#fff;padding:22px 20px 120px}
@@ -26,13 +46,29 @@ label.f{display:block;font-weight:600;font-size:13px;margin:0 0 6px}
 .checks label{display:flex;gap:6px;align-items:center;border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
 .consent{display:flex;gap:10px;align-items:flex-start;background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .consent input{margin-top:3px;width:auto}
+.foot a{color:var(--link)}
+.sitefoot{max-width:1080px;margin:28px auto 0;padding:24px 16px 36px;border-top:1px solid var(--border);color:var(--text-secondary);font-size:13px}
+.sitefoot h4{margin:0 0 8px;color:var(--text-primary)} .sitefoot .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+.sitefoot a{display:block;color:var(--text-secondary);font-weight:400;padding:2px 0}
 .foot{text-align:center;color:var(--text-secondary);font-size:12px;padding:24px 16px}
 #gutter-box{display:none}
 @media (max-width:640px){ .row2{grid-template-columns:1fr} .panel{padding:20px;border-radius:20px} .hero{padding:16px 16px 104px} .hero .logo{margin-bottom:22px} .hero p{font-size:15px} main{padding-left:12px;padding-right:12px} }
 </style>{% block head2 %}{% endblock %}{% endblock %}
 {% block header %}
 <header class="hero"><div class="hero-in">
-  <span class="logo"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v9h14v-9"/></svg></i><span>{{ company() }}<small>Roofing · Gutters · Gutter guards</small></span></span>
+  <a class="logo" href="/" style="text-decoration:none"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v9h14v-9"/></svg></i><span>{{ company() }}<small>Roofing · Gutters · Gutter guards</small></span></a>
   {% block hero %}{% endblock %}
 </div></header>
+{% endblock %}
+
+{% block footer %}{% set cfg = settings() %}
+<footer class="sitefoot"><div class="cols">
+  <div><h4>{{ company() }}</h4>{% if cfg.company_phone %}<a href="tel:{{ cfg.company_phone }}">{{ cfg.company_phone }}</a>{% endif %}
+    {% if cfg.company_postal_address %}<span>{{ cfg.company_postal_address }}</span>{% endif %}
+    {% if cfg.company_licenses %}<p style="margin:8px 0 0">{{ cfg.company_licenses }}</p>{% endif %}
+    <a href="/quote" style="margin-top:8px">Free inspection</a><a href="/chat">Book online</a></div>
+  <div><h4>Roofing</h4>{% for a in seo_areas()[:7] %}<a href="/roofing/{{ a.slug }}">{{ a.label }}</a>{% endfor %}</div>
+  <div><h4>Gutters</h4>{% for a in seo_areas()[:7] %}<a href="/gutters/{{ a.slug }}">{{ a.label }}</a>{% endfor %}</div>
+  <div><h4>More areas</h4>{% for a in seo_areas()[7:] %}<a href="/roofing/{{ a.slug }}">{{ a.label }}</a>{% endfor %}</div>
+</div><p style="margin-top:18px">We can't promise insurance coverage or approval; that decision belongs to your insurer. <a href="/unsubscribe" style="display:inline">Unsubscribe</a></p></footer>
 {% endblock %}

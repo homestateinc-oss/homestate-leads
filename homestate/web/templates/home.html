@@ -1,0 +1,38 @@
+{% extends "public.html" %}
+{% block head2 %}<style>
+.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.svc a{display:block;border:1px solid var(--border);border-radius:16px;padding:18px;color:var(--text-primary);background:var(--surface-1)}
+.svc a:hover{border-color:var(--accent);text-decoration:none}
+.svc b{display:block;font:800 17px Manrope,sans-serif;margin-bottom:4px}.svc span{color:var(--text-secondary);font-size:14px;font-weight:400}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;counter-reset:st}
+.steps div{background:var(--surface-2);border-radius:16px;padding:16px}
+.steps div::before{counter-increment:st;content:counter(st);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;margin-bottom:8px}
+.areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.areas a{padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+details{border-bottom:1px solid var(--border);padding:12px 0}summary{font-weight:600;cursor:pointer}
+section{margin-top:28px}
+</style>{% endblock %}
+{% block hero %}
+<h1>Roofs and gutters, <em>done right</em>, across the DC metro</h1>
+<p>Roof replacement, seamless gutters, gutter guards and storm inspections for homes in Maryland, Northern Virginia and Washington, DC. Free on-site inspection and a written estimate.</p>
+<p style="margin-top:22px"><a class="btn" href="/quote{{ '?' ~ qs if qs }}">Get a free inspection</a>
+<a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.3);margin-left:8px" href="/chat{{ '?' ~ qs if qs }}">Book online in 2 minutes</a></p>
+{% endblock %}
+{% block body %}
+<div class="panel">
+<h2 style="margin-top:0">What we do</h2>
+<div class="svc">
+  <a href="/quote?service=roof"><b>Roof replacement</b><span>Tear-off and replacement with architectural and premium shingles, plus leak repairs.</span></a>
+  <a href="/quote?service=gutter"><b>Seamless gutters</b><span>Aluminum, oversized and copper gutters and downspouts formed on site.</span></a>
+  <a href="/quote?service=gutter"><b>Gutter guards</b><span>Micro-mesh and solid-cover guards that cut down on clogs.</span></a>
+  <a href="/quote?service=unsure"><b>Storm inspections</b><span>After hail or high winds, we check and document what we find.</span></a>
+</div>
+<section><h2>How it works</h2>
+<div class="steps"><div><b>Request an inspection</b><br><span class="muted">Online form, booking assistant or phone.</span></div>
+<div><b>We inspect in person</b><br><span class="muted">Roof, gutters, flashing and ventilation, with photos.</span></div>
+<div><b>Written estimate</b><br><span class="muted">Clear options and pricing, no pressure.</span></div></div></section>
+<section><h2>Service areas</h2>
+<div class="areas">{% for a in seo_areas() %}<a href="/roofing/{{ a.slug }}">{{ a.full }}</a>{% endfor %}</div></section>
+<section><h2>Common questions</h2>{% for q, a in faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</section>
+</div>
+{% endblock %}

@@ -84,6 +84,37 @@ def _alert_high_priority(s) -> int:
     return len(fresh)
 
 
+def discover(counties: list[str] | None = None, storm_days: int = 90, permit_days: int = 365) -> dict:
+    """Find leads now: pull public property records, recent permits and storm reports for the chosen counties,
+    match storms to homes and score everything. The monthly job keeps this fresh afterwards."""
+    terrs = [t for t in territories_config()["territories"] if not counties or t["fips"] in counties]
+    steps = [("territories", sync_territories)]
+    for t in terrs:
+        if t.get("adapter"):
+            steps.append((f"parcels:{t['fips']}", lambda s, f=t["fips"], a=t["adapter"]: ingest_parcels(s, f, a)))
+    wanted = {t["fips"] for t in terrs}
+    for src, cfg in sources_config().items():
+        if src.endswith("_permits") and (not counties or cfg.get("county_fips") in wanted):
+            since = date.today() - timedelta(days=permit_days)
+            steps.append((f"permits:{src}", lambda s, src=src, since=since: ingest_permits(s, src, since=since)))
+    steps.append(("storms_spc", lambda s: _storm_backfill(s, storm_days)))
+    radius = scoring_config()["storm"]["radius_miles"]
+    steps += [("storm_matching", lambda s: match_storms_to_properties(s, radius)), ("scoring", score_all),
+              ("alerts", _alert_high_priority)]
+    return _run("discover", steps)
+
+
+def _storm_backfill(s, days: int) -> dict:
+    total, failed = 0, 0
+    for i in range(1, days + 1):
+        try:
+            total += ingest_storms_for_day(s, date.today() - timedelta(days=i))
+        except Exception:  # noqa: BLE001 - SPC has gaps; skip a missing day
+            failed += 1
+            s.rollback()
+    return {"events": total, "days_skipped": failed}
+
+
 def weekly() -> dict:
     steps = [("campaign_drafts", lambda s: len(draft_search_campaigns(s))),
              ("storm_report", lambda s: len(storm_report(s, 7))),

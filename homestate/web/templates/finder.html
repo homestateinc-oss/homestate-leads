@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block head %}{% if running %}<meta http-equiv="refresh" content="20">{% endif %}{% endblock %}
+{% block body %}
+<div class="page-h"><div><h2>Lead finder</h2><p>Pull public property records, recent permits and storm reports, then score every home for roof and gutter need.</p></div></div>
+{% if running %}<div class="card" style="border-color:var(--seq-3)"><b>Finding leads…</b> <span class="muted">This runs in the background and can take 10-60 minutes for large counties. This page refreshes every 20 seconds.</span></div>{% endif %}
+<div class="grid g2">
+<div class="card"><h3>Find leads now</h3>
+<form method="post" action="/finder/run">
+<div class="tbl"><table><tr><th></th><th>County</th><th>Tier</th><th>Data source</th><th class="n">Homes tracked</th><th class="n">Qualified (60+)</th></tr>
+{% for t in terrs %}<tr><td><input type="checkbox" name="counties" value="{{ t.fips }}" {{ 'checked' if t.tier == 1 and t.adapter }} {{ 'disabled' if not t.adapter }}></td>
+<td>{{ t.name }}, {{ t.state }}</td><td>{{ t.tier }}</td><td>{% if t.adapter %}<span class="pill g">{{ t.adapter }}</span>{% else %}<span class="muted">Not connected yet</span>{% endif %}</td>
+<td class="n">{{ "{:,}".format(counts.get(t.fips, 0)) }}</td><td class="n">{{ "{:,}".format(qualified.get(t.fips, 0)) }}</td></tr>{% endfor %}
+</table></div>
+<p class="form inline" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px">
+<label>Storm history <select name="storm_days"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="180">6 months</option><option value="365">1 year</option></select></label>
+<button {{ 'disabled' if running }}>Find leads</button></p>
+<p class="note">Counties without a data source can still get leads from the website, booking assistant, referrals and storm reports, or from a property list you're licensed to use (<code>homestate import-csv</code>). Large counties have hundreds of thousands of parcels; start with one or two.</p>
+</form></div>
+<div class="card"><h3>How leads are found</h3>
+<ol style="padding-left:18px;line-height:1.8;margin:0">
+<li><b>Property records</b> (county assessor / Maryland SDAT): age, type, owner-occupied, last sale.</li>
+<li><b>Building permits</b>: recent roof or gutter permits lower a home's score; renovations and new owners raise it.</li>
+<li><b>Storm reports</b> (NOAA): verified hail and high-wind reports near a home add points but never qualify a lead alone.</li>
+<li><b>Homeowner requests</b> from the website, booking assistant and referrals rank highest.</li></ol>
+<p class="note">Discovered homes have no phone or email. They are reachable by direct mail ("Current Resident") until the homeowner contacts you; see Marketing.</p>
+<form method="post" action="/finder/check"><button class="btn ghost">Test data sources</button></form>
+{% if checks %}<div class="tbl" style="margin-top:12px"><table><tr><th>Source</th><th>Status</th><th>Detail</th></tr>
+{% for c in checks %}<tr><td>{{ c.source }}</td><td class="{{ 'ok' if c.ok else 'no' }}">{{ 'Working' if c.ok else 'Problem' }}</td><td class="note">{% if c.error %}{{ c.error }}{% elif c.missing_fields %}Fields moved: {{ c.missing_fields|join(', ') }} (update config/sources.yaml){% else %}{{ c.layer or '' }}{% endif %}</td></tr>{% endfor %}</table></div>{% endif %}
+</div></div>
+<div class="card"><h3>Recent runs</h3><div class="tbl"><table><tr><th>Job</th><th>Started (UTC)</th><th>Status</th><th>Result</th></tr>
+{% for r in runs %}<tr><td>{{ r.job }}</td><td>{{ r.started_at.strftime('%Y-%m-%d %H:%M') }}</td>
+<td class="{{ 'ok' if r.ok else 'no' if r.ok is not none else '' }}">{{ 'Running' if r.finished_at is none else 'OK' if r.ok else 'Some steps failed' }}</td>
+<td class="note">{% for k, v in (r.summary or {}).items() %}<div><b>{{ k }}</b>: {{ v if v is not mapping else (v.error if v.error else v|tojson) }}</div>{% endfor %}</td></tr>{% else %}<tr><td colspan="4" class="muted">No runs yet. Pick counties above and press Find leads.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

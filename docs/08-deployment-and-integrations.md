@@ -56,6 +56,20 @@ Virginia region (about $7 web + $6 database + a few dollars of job runtime per m
 Render's `postgres://` URL is converted to the psycopg driver automatically. Report files written by
 the jobs are not kept between runs on Render; the data they produce stays in the database.
 
+### After the first deploy
+
+1. **Find leads:** open `/finder`, keep the Tier 1 counties ticked and press **Find leads**. It pulls property
+   records, a year of permits and 90 days of storm reports, then scores every home. Large counties take a while;
+   the page refreshes itself. Use **Test data sources** first: county data endpoints change, and any source marked
+   "Problem" needs its URL or field names updated in `config/sources.yaml`.
+2. **SEO:** open `/seo` and work through the setup checklist (custom domain, Search Console, Google Business
+   Profile). Submit `/sitemap.xml` in Search Console. The public site is `/` plus one page per service per county,
+   e.g. `/roofing/howard-county`, `/gutters/fairfax-county`, `/gutter-guards/...`, `/storm-damage-inspection/...`.
+3. **Marketing:** `/marketing` makes tracked links and QR codes (yard signs, door hangers, mailers, ads), the
+   direct-mail CSV, Google Ads drafts, storm campaign drafts, review requests and referral links.
+   Optional tracking IDs (`GA4_MEASUREMENT_ID`, `GOOGLE_ADS_ID`, `GOOGLE_ADS_CONVERSION_LABEL`, `META_PIXEL_ID`,
+   `GOOGLE_REVIEW_URL`, `GOOGLE_SITE_VERIFICATION`) go in Render → your service → Environment.
+
 ## 8.3 First data load (production)
 
 ```bash

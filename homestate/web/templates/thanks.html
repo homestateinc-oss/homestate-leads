@@ -1,6 +1,6 @@
 {% extends "public.html" %}
 {% block hero %}<h1>You're all set<em>.</em></h1><p>We received your request{% if lead %} (reference {{ lead.code }}){% endif %}.</p>{% endblock %}
-{% block body %}<div class="panel narrow">
+{% block body %}{% if lead %}<script>window.hsConversion && hsConversion();</script>{% endif %}<div class="panel narrow">
 <h2 style="margin-top:0">What happens next</h2>
 <ol style="padding-left:18px;line-height:1.9;margin:0 0 12px"><li>Our team contacts you shortly to confirm an inspection time.</li><li>An inspector checks your roof and gutters in person and takes photos.</li><li>You get a written estimate explained plainly.</li></ol>
 <p class="note">Estimates and any insurance questions are handled by our qualified staff after the inspection. We can't promise insurance coverage or approval; that decision belongs to your insurer.</p></div>{% endblock %}

@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}{{ company() }}{% endblock %}</title>
+<title>{% block title %}{{ meta.title if meta is defined and meta else company() }}{% endblock %}</title>
+{% block meta %}{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -89,11 +90,15 @@ pre{font:13px/1.5 Inter,sans-serif;background:var(--surface-2);border-radius:10p
   <a href="/leads?min_score=60" class="{{ 'on' if here.startswith('/leads') }}">Leads</a>
   <a href="/storms" class="{{ 'on' if here.startswith('/storms') }}">Storms</a>
   <a href="/neighborhoods" class="{{ 'on' if here.startswith('/neighborhoods') }}">Neighborhoods</a>
+  <a href="/finder" class="{{ 'on' if here.startswith('/finder') }}">Lead finder</a>
   <a href="/campaigns" class="{{ 'on' if here.startswith('/campaigns') }}">Campaigns</a>
+  <a href="/marketing" class="{{ 'on' if here.startswith('/marketing') }}">Marketing</a>
+  <a href="/seo" class="{{ 'on' if here.startswith('/seo') }}">SEO</a>
   <span class="sp"></span>
-  <a href="/quote" target="_blank">Quote form</a>
+  <a href="/" target="_blank">Website</a>
   <a href="/chat" target="_blank" class="cta">Booking assistant</a>
 </div></nav>
 {% endblock %}
 <main>{% block body %}{% endblock %}</main>
+{% block footer %}{% endblock %}
 </body></html>

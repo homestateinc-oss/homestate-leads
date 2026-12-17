@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="page-h"><div><h2>SEO</h2><p>Your public website: {{ pages|length + 3 }} pages built for search, one per service in each county.</p></div>
+<a class="btn" href="/" target="_blank">View website</a></div>
+<div class="grid g2">
+<div class="card"><h3>Setup checklist</h3><div class="tbl"><table>
+{% for c in setup %}<tr><td class="{{ 'ok' if c.ok else 'no' }}" style="width:28px">{{ '✓' if c.ok else '✗' }}</td><td><b>{{ c.item }}</b>{% if not c.ok %}<div class="note">{{ c.fix }}</div>{% endif %}</td></tr>{% endfor %}
+</table></div>
+<p class="note">Add these in Render: your service → Environment. Changes apply on the next deploy.</p></div>
+<div class="card"><h3>Submit to search engines</h3>
+<p>Sitemap: <a href="/sitemap.xml" target="_blank">{{ base }}/sitemap.xml</a><br>Robots: <a href="/robots.txt" target="_blank">{{ base }}/robots.txt</a></p>
+<ol style="padding-left:18px;line-height:1.8">
+<li>Google Search Console → add property → Sitemaps → paste <code>sitemap.xml</code>.</li>
+<li>Bing Webmaster Tools → import from Search Console.</li>
+<li>Dashboard and admin pages are marked <i>noindex</i> and blocked in robots.txt, so they won't appear in search.</li></ol>
+<h3>Google Business Profile</h3><ol style="padding-left:18px;line-height:1.7;margin:0">{% for g in gbp %}<li>{{ g }}</li>{% endfor %}</ol></div>
+</div>
+<div class="card"><h3>Page audit</h3><p class="note">Sample of the homepage and the first four counties' pages. Checks title and description length, one H1, canonical link, structured data, mobile tag and content length.</p>
+<div class="tbl"><table><tr><th>Page</th><th>Title</th><th class="n">Words</th><th>Result</th></tr>
+{% for a in audits %}<tr><td><a href="{{ a.url }}" target="_blank">{{ a.url }}</a></td><td class="note">{{ a.title }}</td><td class="n">{{ a.words }}</td>
+<td>{% if a.issues %}<span class="no">{{ a.issues|join('; ') }}</span>{% else %}<span class="ok">Passes</span>{% endif %}</td></tr>{% endfor %}</table></div></div>
+<div class="grid g2">
+<div class="card"><h3>Keyword targets</h3><p class="note">Each county page targets these phrases with the county name in place of {area}. Use the same list for Google Ads (Campaigns).</p>
+{% for svc, ks in keywords.items() %}<h4>{{ svc|capitalize }}</h4>{% for k in ks %}<span class="pill">{{ k }}</span>{% endfor %}{% endfor %}</div>
+<div class="card"><h3>All search pages</h3><div class="tbl" style="max-height:420px;overflow:auto"><table><tr><th>Page</th><th>Service</th><th>Area</th></tr>
+{% for p, s, a in pages %}<tr><td><a href="{{ p }}" target="_blank">{{ p }}</a></td><td>{{ s }}</td><td>{{ a }}</td></tr>{% endfor %}</table></div></div>
+</div>
+{% endblock %}

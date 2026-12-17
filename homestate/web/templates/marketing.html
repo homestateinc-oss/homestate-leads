@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block head %}<style>.qr svg{width:180px;height:180px;background:#fff;border-radius:12px;padding:6px}.copy{font-size:13px;padding:6px 12px}</style>{% endblock %}
+{% block body %}
+<div class="page-h"><div><h2>Marketing</h2><p>Tracked links and QR codes, direct mail, storm campaigns, reviews and referrals.</p></div></div>
+<div class="grid g2">
+<div class="card"><h3>Tracked link &amp; QR code</h3>
+<p class="note">Every lead that arrives through this link is tagged with the channel, so Dashboard → Lead sources shows what each channel brings in.</p>
+<form method="get" class="inline">
+<select name="channel" required><option value="">Where will you use it?</option>{% for c in channels %}<option {{ 'selected' if f.channel==c }}>{{ c }}</option>{% endfor %}</select>
+<select name="service">{% for k, v in SERVICES.items() %}<option value="{{ k }}" {{ 'selected' if f.service==k }}>{{ v.short }}</option>{% endfor %}</select>
+<select name="area"><option value="">Quote form (any area)</option>{% for a in seo_areas() %}<option value="{{ a.slug }}" {{ 'selected' if f.area==a.slug }}>{{ a.full }}</option>{% endfor %}</select>
+<input name="name" placeholder="Campaign name (optional)" value="{{ f.name }}"><button>Create link</button></form>
+{% if link %}<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:16px">
+<div class="qr" id="qr">{{ qr|safe }}</div>
+<div style="flex:1;min-width:220px"><input id="lk" value="{{ link }}" readonly style="width:100%">
+<p><button type="button" class="copy" onclick="navigator.clipboard.writeText(document.getElementById('lk').value);this.textContent='Copied'">Copy link</button>
+<a class="btn ghost copy" download="qr.svg" href="data:image/svg+xml;charset=utf-8,{{ qr|urlencode }}">Download QR (SVG)</a></p>
+<p class="note">For print, use the SVG: it stays sharp at any size. Test-scan it before printing.</p></div></div>{% endif %}
+</div>
+<div class="card"><h3>Direct mail list</h3>
+<p class="note">Addresses of scored homes as "Current Resident", with do-not-mail requests removed. Use with a mail house or USPS EDDM. Add a tracked QR code from the left to the postcard.</p>
+<form method="get" action="/marketing/mailing.csv" class="inline">
+<select name="county"><option value="">All counties</option>{% for t in terrs %}<option value="{{ t.fips }}">{{ t.name }}</option>{% endfor %}</select>
+<label>Min score <select name="min_score"><option>75</option><option selected>60</option><option>40</option></select></label><button>Download CSV</button></form>
+<h3 style="margin-top:22px">Search ads</h3>
+<p class="note">Creates Google Ads drafts (keywords, negatives, ad copy, landing page with tracking) for each county. Nothing runs until you approve it and set it up in Google Ads.</p>
+<form method="post" action="/marketing/draft-search" class="inline"><select name="tier"><option value="1">Tier 1 counties</option><option value="2">Tier 2 counties</option></select><button>Draft search campaigns</button></form>
+</div></div>
+<div class="card"><h3>Storm response</h3>
+{% if storms %}<p class="note">Verified hail or wind reports in the last 14 days near homes you track. A report confirms weather, not damage to any home.</p>
+<div class="tbl"><table><tr><th>Date</th><th>Event</th><th>Where</th><th class="n">Homes nearby</th><th>ZIPs</th><th></th></tr>
+{% for r in storms %}<tr><td>{{ r.date }}</td><td>{{ r.type }} {{ r.magnitude or '' }}</td><td>{{ r.location }}</td><td class="n">{{ r.properties_nearby }}</td><td class="note">{{ r.zips|join(', ') }}</td>
+<td><form method="post" action="/marketing/draft-storm"><input type="hidden" name="day" value="{{ r.date }}"><input type="hidden" name="zips" value="{{ r.zips|join(',') }}"><button class="copy">Draft storm campaign</button></form></td></tr>{% endfor %}</table></div>
+{% else %}<p class="muted">No verified storm reports near tracked homes in the last 14 days. The daily job checks NOAA every morning.</p>{% endif %}</div>
+<div class="card"><h3>Reviews &amp; referrals</h3>
+<p class="note">Finished jobs with a phone or email. Tap to send from your own phone or email; nothing is sent automatically. Each customer also gets a personal referral link; leads from it are tagged with their job number.</p>
+{% if reviews %}<div class="tbl"><table><tr><th>Customer</th><th>Message</th><th>Send</th><th>Referral link</th></tr>
+{% for r in reviews %}<tr><td><a href="/leads/{{ r.lead.id }}">{{ r.lead.code }}</a><div>{{ r.contact.name or '' }}</div></td><td class="note" style="max-width:420px">{{ r.message }}</td>
+<td style="white-space:nowrap">{% if r.contact.phone %}<a class="btn ghost copy" href="sms:{{ r.contact.phone }}?&body={{ r.message|urlencode }}">Text</a>{% endif %}
+{% if r.contact.email %}<a class="btn ghost copy" href="mailto:{{ r.contact.email }}?subject={{ ('Thank you from ' ~ company())|urlencode }}&body={{ r.message|urlencode }}">Email</a>{% endif %}</td>
+<td><input value="{{ r.referral_link }}" readonly style="width:100%;min-width:200px" onclick="this.select()"></td></tr>{% endfor %}</table></div>
+{% else %}<p class="muted">No won jobs with contact details yet. Mark a lead "Job won" on its page and it shows up here.</p>{% endif %}</div>
+<div class="card"><h3>Seasonal plan (DC metro)</h3><div class="tbl"><table><tr><th>When</th><th>What's happening</th><th>What to push</th></tr>
+{% for w, what, push in calendar %}<tr><td><b>{{ w }}</b></td><td>{{ what }}</td><td>{{ push }}</td></tr>{% endfor %}</table></div></div>
+{% endblock %}

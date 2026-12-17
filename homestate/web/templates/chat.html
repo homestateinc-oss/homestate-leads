@@ -44,6 +44,7 @@ const CHIPS = {service:["Roof replacement","Gutters","Both","Not sure"], roof_ag
   issue:["A leak in the ceiling","Damage after a storm","No problems"], preferred_date:["Weekday mornings","Saturday","Any time"],
   consent:["YES","NO"]};
 let state = null, submitted = false, busy = false;
+const campaign = {{ (campaign or '')|tojson }};
 const log = document.getElementById('log'), chips = document.getElementById('chips'), pr = document.getElementById('pr');
 function add(cls, text) { const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = text; log.appendChild(d); log.scrollTop = 1e9; return d; }
 function render() {
@@ -55,8 +56,8 @@ function render() {
 async function send(text) {
   busy = true; const t = add('b typing', ''); t.innerHTML = '<span></span><span></span><span></span>';
   try {
-    const r = await fetch('/api/agent', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({state, text, submitted})});
-    const j = await r.json(); state = j.state; if (j.lead) submitted = true;
+    const r = await fetch('/api/agent', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({state, text, submitted, campaign})});
+    const j = await r.json(); state = j.state; if (j.lead) { submitted = true; window.hsConversion && hsConversion(); }
     t.remove(); add('b', j.reply);
   } catch (e) { t.remove(); add('b', 'Sorry, something went wrong. Please try again or use the quote form.'); }
   busy = false; render();

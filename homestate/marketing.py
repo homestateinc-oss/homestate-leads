@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 
 from .compliance import check_contact, lint_copy
 from .config import county_name, settings, territories_config
-from .db import Campaign, Lead, Property, StormEvent, TractStat, utcnow
+from .db import Campaign, Contact, Lead, Property, Stage, StormEvent, TractStat, utcnow
+from .seo import slugify
 
 KEYWORDS = {
     "roof": ["roof replacement {area}", "roofing contractor {area}", "roofing company {area}", "new roof cost {area}",
@@ -67,7 +68,9 @@ def draft_search_campaigns(s: Session, tiers=(1,)) -> list[Campaign]:
                 "geo_target": f"{t['name']}, {t['state']} (location presence: people IN the area, not 'interested in')",
                 "keywords": {"phrase": [k.format(area=area) for k in KEYWORDS[svc]],
                              "exact": [k.format(area=area) for k in KEYWORDS[svc][:4]]},
-                "negatives": NEGATIVES, "ads": copy, "landing_page": f"/l/{t['fips']}/{svc}",
+                "negatives": NEGATIVES, "ads": copy,
+                "landing_page": tracked_url(f"/{'roofing' if svc == 'roof' else 'gutters'}/{slugify(t['name'])}",
+                                            "google", "cpc", f"search-{slugify(t['name'])}-{svc}"),
                 "lint_issues": issues, "bid_strategy": "Maximize conversions with target CPA after 30 conversions",
                 "conversion_actions": ["quote form submit", "AI assistant booking", "calls >= 60s"],
                 "required_disclosures": REQUIRED_DISCLOSURES.get(t["state"], []),
@@ -170,9 +173,62 @@ def ev_props(s: Session, ev: StormEvent) -> list[Property]:
     return list(s.scalars(select(Property).where(Property.id.in_(ids)))) if ids else []
 
 
-def landing_page_context(fips: str, service: str) -> dict:
-    t = next((t for t in territories_config()["territories"] if t["fips"] == fips), None)
-    area = (t["name"] if t else "the DC area").replace(" County", "")
-    svc_text = {"roof": "Roof Replacement", "gutter": "Seamless Gutter Replacement", "storm": "Storm Roof Inspection"}.get(service, "Roofing & Gutters")
-    return {"area": area, "service": service, "service_text": svc_text, "company_name": settings().company_name,
-            "phone": settings().company_phone, "fips": fips, "licenses": settings().company_licenses}
+# ---------------- tracking links, QR codes, reviews, referrals ----------------
+
+CHANNEL_PRESETS = {  # label -> (utm_source, utm_medium)
+    "Google Ads": ("google", "cpc"), "Google Business Profile": ("google", "business_profile"),
+    "Facebook / Instagram ads": ("meta", "paid_social"), "Facebook / Nextdoor post": ("social", "organic_social"),
+    "Direct mail postcard": ("mailer", "print"), "Door hanger": ("door_hanger", "print"),
+    "Yard sign": ("yard_sign", "print"), "Truck wrap": ("truck", "print"), "Email newsletter": ("newsletter", "email"),
+}
+
+
+def tracked_url(path: str, source: str, medium: str, campaign: str, absolute: bool = False) -> str:
+    from urllib.parse import urlencode
+    q = urlencode({"utm_source": source, "utm_medium": medium, "utm_campaign": campaign})
+    return f"{settings().public_base_url if absolute else ''}{path}?{q}"
+
+
+def campaign_label(utm_source: str | None, utm_medium: str | None, utm_campaign: str | None, fallback: str | None = None) -> str | None:
+    """How a visit's campaign is stored on the lead, so Reports > Lead sources can compare channels."""
+    parts = [p for p in (utm_source, utm_medium, utm_campaign) if p]
+    return "/".join(x[:40] for x in parts) if parts else (fallback or None)
+
+
+def qr_svg(url: str, scale: int = 6) -> str:
+    """QR code as inline SVG for print (yard signs, door hangers, postcards)."""
+    import io
+
+    import segno
+    buf = io.BytesIO()
+    segno.make(url, error="m").save(buf, kind="svg", scale=scale, border=2, xmldecl=False, svgns=True)
+    return buf.getvalue().decode()
+
+
+def review_requests(s: Session) -> list[dict]:
+    """Finished jobs whose homeowner gave us a phone or email, with a ready-to-send message.
+    Nothing is sent automatically: the owner sends it from their own phone or email."""
+    cfg = settings()
+    out = []
+    for lead in s.scalars(select(Lead).where(Lead.stage == Stage.won).order_by(Lead.id.desc()).limit(200)):
+        c = s.scalar(select(Contact).where(Contact.lead_id == lead.id))
+        if not c or not (c.phone or c.email):
+            continue
+        first = (c.name or "").split(" ")[0] or "there"
+        link = cfg.google_review_url or "[set GOOGLE_REVIEW_URL]"
+        msg = (f"Hi {first}, thank you for choosing {cfg.company_name}! If you have a minute, a quick Google review "
+               f"helps neighbors find us: {link} - Thank you!")
+        out.append({"lead": lead, "contact": c, "message": msg,
+                    "referral_link": f"{cfg.public_base_url}/quote?ref={lead.code}"})
+    return out
+
+
+# Seasonal plan for the DC metro (what to push, when). Reviewed yearly by a person.
+CALENDAR = [
+    ("Jan-Feb", "Ice dams and winter leaks", "Roof repair / inspection search ads; GBP posts on ice-dam warning signs."),
+    ("Mar-Apr", "Spring storm season starts", "Storm-inspection readiness: set up storm alert campaigns; mail older-home ZIPs."),
+    ("May-Jul", "Peak hail and thunderstorm months", "Run storm campaigns within days of verified reports; roof replacement ads."),
+    ("Aug-Sep", "Hurricane remnants and heavy rain", "Gutter overflow / downspout messaging; seamless gutter ads."),
+    ("Oct-Nov", "Leaf season", "Gutter guards push: ads, door hangers, GBP offer; bundle with fall roof checks."),
+    ("Dec", "Year-end planning", "Ask the year's customers for reviews and referrals; plan next year's budget."),
+]

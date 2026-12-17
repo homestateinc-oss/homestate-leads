@@ -7,8 +7,8 @@ from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi import BackgroundTasks, Depends, FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
@@ -17,10 +17,13 @@ from .. import jobs
 from ..agent import sales
 from ..compliance import CHANNELS, check_contact, opt_out
 from ..config import county_name, settings, territories_config
-from ..db import Campaign, EvidenceKind, Lead, Property, SessionLocal, Stage, StormEvent, init_db
+from .. import seo
+from ..db import Campaign, EvidenceKind, JobRun, Lead, Property, SessionLocal, Stage, StormEvent, init_db
 from ..intake import Inquiry, create_inbound_lead
 from ..leads import add_evidence, move_stage, rescore
-from ..marketing import approve_campaign, landing_page_context, neighborhood_plans, storm_report
+from ..marketing import (CALENDAR, CHANNEL_PRESETS, approve_campaign, campaign_label, draft_search_campaigns,
+                         draft_storm_campaign, export_mailing_list, neighborhood_plans, qr_svg, review_requests,
+                         storm_report, tracked_url)
 from ..reports import by_county, by_zip, kpis, pipeline_counts, source_performance
 
 @asynccontextmanager
@@ -31,7 +34,16 @@ async def lifespan(_app):
 
 app = FastAPI(title="HomeState Leads", lifespan=lifespan)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
-templates.env.globals.update(county_name=county_name, company=lambda: settings().company_name, Stage=Stage)
+templates.env.globals.update(county_name=county_name, company=lambda: settings().company_name, Stage=Stage,
+                             settings=settings, seo_areas=seo.areas, SERVICES=seo.SERVICES)
+
+
+@app.middleware("http")
+async def noindex_admin(request: Request, call_next):
+    resp = await call_next(request)
+    if any(request.url.path.startswith(p) for p in seo.ADMIN_PATHS):
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
 security = HTTPBasic()
 
 EMAIL_CONSENT_TEXT = "Yes, email me roofing and gutter tips and offers from {company}. Unsubscribe anytime."
@@ -64,9 +76,45 @@ def healthz():
     return {"ok": True}
 
 
-@app.get("/")
-def root():
-    return RedirectResponse("/dashboard")
+@app.get("/", response_class=HTMLResponse)
+def home(request: Request):
+    faq = [f for svc in ("roofing", "gutters") for f in seo.SERVICES[svc]["faq"][:2]]
+    cfg = settings()
+    meta = {"title": f"Roofing & Gutters in the DC Metro | {cfg.company_name}",
+            "description": "Roof replacement, seamless gutters, gutter guards and storm inspections across Maryland, "
+                           "Northern Virginia and DC. Free on-site inspection and written estimate.",
+            "canonical": cfg.public_base_url + "/"}
+    return page(request, "home.html", meta=meta, faq=faq, schema=[seo.business_schema(), seo.faq_schema(faq)],
+                qs=request.url.query)
+
+
+def _service_page(request: Request | None, service: str, slug: str, s, qs: str = ""):
+    area = seo.area_by_slug(slug)
+    if not area or service not in seo.SERVICES:
+        raise HTTPException(404, "Page not found")
+    sv = seo.SERVICES[service]
+    nearby = [a for a in seo.areas() if a["state"] == area["state"] and a["slug"] != slug][:6]
+    return page(request, "service.html", meta=seo.page_meta(service, area), area=area, service=service, sv=sv,
+                facts=seo.area_facts(s, area["fips"]), nearby=nearby, qs=qs,
+                schema=[seo.business_schema([area["full"]]), seo.faq_schema(sv["faq"]),
+                        {"@context": "https://schema.org", "@type": "Service", "serviceType": sv["name"],
+                         "areaServed": area["full"], "provider": {"@type": "RoofingContractor", "name": settings().company_name}}])
+
+
+for _svc in seo.SERVICES:
+    def _route(slug: str, request: Request, s=Depends(db), _svc=_svc):
+        return _service_page(request, _svc, slug, s, request.url.query)
+    app.add_api_route(f"/{_svc}/{{slug}}", _route, methods=["GET"], response_class=HTMLResponse, name=f"service_{_svc}")
+
+
+@app.get("/sitemap.xml")
+def sitemap():
+    return Response(seo.sitemap_xml(), media_type="application/xml")
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse)
+def robots():
+    return seo.robots_txt()
 
 
 # ---------------- admin: dashboard & CRM ----------------
@@ -181,6 +229,89 @@ def campaigns_approve(cid: int, user=Depends(admin), s=Depends(db)):
     return RedirectResponse("/campaigns", 303)
 
 
+# ---------------- admin: lead finder, SEO, marketing ----------------
+
+@app.get("/finder", response_class=HTMLResponse)
+def finder(request: Request, user=Depends(admin), s=Depends(db)):
+    from sqlalchemy import func
+    counts = dict(s.execute(select(Property.county_fips, func.count()).group_by(Property.county_fips)).all())
+    qualified = dict(s.execute(select(Property.county_fips, func.count()).join(Lead).where(Lead.score >= 60)
+                               .group_by(Property.county_fips)).all())
+    runs = s.scalars(select(JobRun).order_by(JobRun.id.desc()).limit(12)).all()
+    running = any(r.finished_at is None for r in runs)
+    return page(request, "finder.html", terrs=territories_config()["territories"], counts=counts, qualified=qualified,
+                runs=runs, running=running, checks=None)
+
+
+@app.post("/finder/run")
+def finder_run(bg: BackgroundTasks, counties: list[str] = Form([]), storm_days: int = Form(90), user=Depends(admin)):
+    bg.add_task(jobs.discover, counties or None, max(1, min(storm_days, 540)))
+    return RedirectResponse("/finder?started=1", 303)
+
+
+@app.post("/finder/check", response_class=HTMLResponse)
+def finder_check(request: Request, user=Depends(admin), s=Depends(db)):
+    from ..ingest import check_sources
+    resp = finder(request, user, s)
+    resp.context["checks"] = check_sources()
+    return templates.TemplateResponse(request, "finder.html", resp.context)
+
+
+@app.get("/seo", response_class=HTMLResponse)
+def seo_page(request: Request, user=Depends(admin), s=Depends(db)):
+    audits = []
+    for a in seo.areas()[:4]:
+        for svc in seo.SERVICES:
+            html = _service_page(request, svc, a["slug"], s).body.decode()
+            audits.append(seo.audit_html(f"/{svc}/{a['slug']}", html))
+    audits.insert(0, seo.audit_html("/", home(request).body.decode()))
+    pages = [(f"/{svc}/{a['slug']}", seo.SERVICES[svc]["name"], a["full"]) for a in seo.areas() for svc in seo.SERVICES]
+    from ..marketing import KEYWORDS
+    keywords = {svc: [k.format(area="{area}") for k in ks] for svc, ks in KEYWORDS.items()}
+    return page(request, "seo.html", audits=audits, setup=seo.setup_checks(), gbp=seo.GBP_CHECKLIST, pages=pages,
+                keywords=keywords, base=settings().public_base_url)
+
+
+@app.get("/marketing", response_class=HTMLResponse)
+def marketing_page(request: Request, area: str = "", service: str = "roofing", channel: str = "", name: str = "",
+                   user=Depends(admin), s=Depends(db)):
+    link = qr = None
+    if channel in CHANNEL_PRESETS:
+        src, med = CHANNEL_PRESETS[channel]
+        path = f"/{service}/{area}" if area and service in seo.SERVICES else "/quote"
+        camp = seo.slugify(name or f"{channel} {area or 'all'} {service}")
+        link = tracked_url(path, src, med, camp, absolute=True)
+        qr = qr_svg(link)
+    since = date.today().replace(day=1)
+    storms = [r for r in storm_report(s, 14) if r["verified"] and r["zips"]]
+    return page(request, "marketing.html", link=link, qr=qr, channels=CHANNEL_PRESETS, f={"area": area, "service": service,
+                "channel": channel, "name": name}, reviews=review_requests(s), calendar=CALENDAR, storms=storms,
+                terrs=territories_config()["territories"], month=since)
+
+
+@app.post("/marketing/draft-search")
+def marketing_draft_search(tier: int = Form(1), user=Depends(admin), s=Depends(db)):
+    draft_search_campaigns(s, tiers=(tier,))
+    return RedirectResponse("/campaigns", 303)
+
+
+@app.post("/marketing/draft-storm")
+def marketing_draft_storm(day: str = Form(...), zips: str = Form(...), user=Depends(admin), s=Depends(db)):
+    draft_storm_campaign(s, date.fromisoformat(day), [z for z in zips.split(",") if z][:200])
+    return RedirectResponse("/campaigns", 303)
+
+
+@app.get("/marketing/mailing.csv")
+def marketing_mailing(min_score: int = 60, county: str = "", user=Depends(admin), s=Depends(db)):
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "mailing.csv"
+        export_mailing_list(s, p, min_score=min_score, county_fips=county or None)
+        data = p.read_bytes()
+    return Response(data, media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="mailing-{date.today()}.csv"'})
+
+
 @app.post("/api/jobs/{name}")
 def run_job(name: str, user=Depends(admin)):
     fn = {"daily": jobs.daily, "weekly": jobs.weekly, "monthly": jobs.monthly}.get(name) or _404()
@@ -209,9 +340,16 @@ def api_leads(min_score: int = 60, limit: int = 200, user=Depends(admin), s=Depe
 # ---------------- public: quote form, AI assistant, landing pages, unsubscribe ----------------
 
 @app.get("/quote", response_class=HTMLResponse)
-def quote_form(request: Request, service: str = "roof", campaign: str | None = None):
+def quote_form(request: Request, service: str = "roof", campaign: str | None = None, ref: str | None = None,
+               utm_source: str | None = None, utm_medium: str | None = None, utm_campaign: str | None = None):
     cfg = settings()
-    return page(request, "quote.html", service=service, campaign=campaign,
+    if ref:
+        campaign = f"referral/{ref[:20]}"
+    campaign = campaign_label(utm_source, utm_medium, utm_campaign, campaign)
+    meta = {"title": f"Free Roof & Gutter Inspection | {cfg.company_name}",
+            "description": "Request a free on-site roof or gutter inspection and written estimate. Serving Maryland, "
+                           "Northern Virginia and Washington, DC.", "canonical": cfg.public_base_url + "/quote"}
+    return page(request, "quote.html", service=service, campaign=campaign, meta=meta,
                 sms_text=sales.SMS_CONSENT_TEXT.format(company=cfg.company_name).replace("By replying YES you agree", "By checking this box you agree"),
                 email_text=EMAIL_CONSENT_TEXT.format(company=cfg.company_name))
 
@@ -244,8 +382,14 @@ def quote_submit(request: Request, service: str = Form(...), address_line: str =
 
 
 @app.get("/chat", response_class=HTMLResponse)
-def chat_page(request: Request):
-    return page(request, "chat.html")
+def chat_page(request: Request, utm_source: str | None = None, utm_medium: str | None = None,
+              utm_campaign: str | None = None, ref: str | None = None):
+    cfg = settings()
+    meta = {"title": f"Book a Roof or Gutter Inspection Online | {cfg.company_name}",
+            "description": "Book a free roof or gutter inspection in two minutes with our online booking assistant. "
+                           "Serving Maryland, Northern Virginia and DC.", "canonical": cfg.public_base_url + "/chat"}
+    campaign = campaign_label(utm_source, utm_medium, utm_campaign, f"referral/{ref[:20]}" if ref else None)
+    return page(request, "chat.html", meta=meta, campaign=campaign)
 
 
 @app.post("/api/agent")
@@ -275,14 +419,19 @@ async def agent_message(request: Request, s=Depends(db)):
             consent_text_sms=sales.SMS_CONSENT_TEXT.format(company=settings().company_name),
             capture_url=str(request.url), ip=request.client.host if request.client else None,
             user_agent=request.headers.get("user-agent"),
+            campaign=(str(body.get("campaign"))[:120] if body.get("campaign") else None),
             message=json.dumps({"escalate": c.escalate, "transcript": c.transcript[-20:]})))
         lead_code = lead.code
     return {"state": c.to_json(), "reply": reply, "done": c.step == "done", "lead": lead_code}
 
 
-@app.get("/l/{fips}/{service}", response_class=HTMLResponse)
+@app.get("/l/{fips}/{service}")
 def landing(fips: str, service: str, request: Request):
-    return page(request, "landing.html", **landing_page_context(fips, service))
+    """Old campaign URLs: send them to the SEO page for the same area and service, keeping tracking."""
+    area = next((a for a in seo.areas() if a["fips"] == fips), None) or _404()
+    path = {"roof": "roofing", "gutter": "gutters", "storm": "storm-damage-inspection"}.get(service, "roofing")
+    q = request.url.query
+    return RedirectResponse(f"/{path}/{area['slug']}" + (f"?{q}" if q else ""), 301)
 
 
 @app.get("/unsubscribe", response_class=HTMLResponse)
