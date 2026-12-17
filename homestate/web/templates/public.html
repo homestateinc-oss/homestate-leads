@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block head %}<style>
+body{background:var(--surface-0)}
+.hero{background:radial-gradient(1200px 400px at 80% -10%,#155a64 0%,transparent 60%),var(--brand);color:#fff;padding:22px 20px 120px}
+.hero-in{max-width:1080px;margin:0 auto}
+.hero .logo{margin-bottom:34px}
+.hero h1{font:800 clamp(28px,5vw,44px)/1.08 Manrope,sans-serif;letter-spacing:-.025em;margin:0 0 12px;max-width:720px}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,#ff8a5c,#ffb38f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:#bcd6da;font-size:16px;max-width:620px;margin:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.chips span{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#d9ebed;border-radius:999px;padding:5px 12px;font-size:13px}
+main{max-width:1080px;margin:-90px auto 0;position:relative}
+.panel{background:var(--surface-1);border-radius:24px;box-shadow:0 30px 60px -30px rgba(8,32,38,.45),0 2px 6px rgba(8,32,38,.06);padding:28px;border:1px solid var(--border)}
+.narrow{max-width:680px;margin-left:auto;margin-right:auto}
+label.f{display:block;font-weight:600;font-size:13px;margin:0 0 6px}
+.field{margin-bottom:16px}.field input,.field select,.field textarea{width:100%}
+.field input[type=checkbox],.field input[type=radio],.consent input{width:auto}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.opt{position:relative}.opt input{position:absolute;opacity:0}
+.opt span{display:block;border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;cursor:pointer;font-weight:600;font-size:14px;transition:.15s}
+.opt span small{display:block;font-weight:400;color:var(--text-secondary);font-size:12px;margin-top:2px}
+.opt input:checked + span{border-color:var(--accent);background:rgba(217,72,28,.06);box-shadow:0 0 0 3px rgba(217,72,28,.12)}
+.opt input:focus-visible + span{outline:2px solid var(--seq-3)}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;gap:6px;align-items:center;border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.consent{display:flex;gap:10px;align-items:flex-start;background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.consent input{margin-top:3px;width:auto}
+.foot{text-align:center;color:var(--text-secondary);font-size:12px;padding:24px 16px}
+#gutter-box{display:none}
+@media (max-width:640px){ .row2{grid-template-columns:1fr} .panel{padding:20px;border-radius:20px} .hero{padding:16px 16px 104px} .hero .logo{margin-bottom:22px} .hero p{font-size:15px} main{padding-left:12px;padding-right:12px} }
+</style>{% block head2 %}{% endblock %}{% endblock %}
+{% block header %}
+<header class="hero"><div class="hero-in">
+  <span class="logo"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v9h14v-9"/></svg></i><span>{{ company() }}<small>Roofing · Gutters · Gutter guards</small></span></span>
+  {% block hero %}{% endblock %}
+</div></header>
+{% endblock %}

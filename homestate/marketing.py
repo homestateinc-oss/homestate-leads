@@ -174,5 +174,5 @@ def landing_page_context(fips: str, service: str) -> dict:
     t = next((t for t in territories_config()["territories"] if t["fips"] == fips), None)
     area = (t["name"] if t else "the DC area").replace(" County", "")
     svc_text = {"roof": "Roof Replacement", "gutter": "Seamless Gutter Replacement", "storm": "Storm Roof Inspection"}.get(service, "Roofing & Gutters")
-    return {"area": area, "service": service, "service_text": svc_text, "company": settings().company_name,
+    return {"area": area, "service": service, "service_text": svc_text, "company_name": settings().company_name,
             "phone": settings().company_phone, "fips": fips, "licenses": settings().company_licenses}

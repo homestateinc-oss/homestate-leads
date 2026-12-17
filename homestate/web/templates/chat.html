@@ -1,21 +1,68 @@
-{% extends "base.html" %}{% block header %}{% endblock %}
+{% extends "public.html" %}
+{% block title %}Book a roof or gutter inspection | {{ company() }}{% endblock %}
+{% block head2 %}<style>
+.phone{max-width:560px;margin:0 auto;background:var(--surface-1);border-radius:28px;border:1px solid var(--border);box-shadow:0 30px 60px -30px rgba(8,32,38,.45);display:flex;flex-direction:column;height:min(680px,74vh);overflow:hidden}
+.pbar{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.av{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;flex:none}
+.pbar b{display:block;font:800 15px Manrope,sans-serif}
+.pbar small{color:var(--text-secondary);font-size:12px;display:flex;align-items:center;gap:6px}
+.pbar small::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--good)}
+.prog{height:3px;background:var(--border)}.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+#log{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:84%;padding:10px 15px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.b{background:var(--surface-2);border:1px solid var(--border);align-self:flex-start;border-bottom-left-radius:6px}
+.u{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-weight:500;align-self:flex-end;border-bottom-right-radius:6px}
+.typing{display:flex;gap:4px;padding:14px 16px}.typing span{width:7px;height:7px;border-radius:50%;background:var(--text-secondary);opacity:.5}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 10px;scrollbar-width:none}
+#chips button{flex:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);padding:8px 14px;font-weight:500;font-size:14px}
+#chips button:hover{border-color:var(--accent);color:var(--accent)}
+#f{display:flex;gap:8px;padding:8px 14px 14px}
+#t{flex:1;border-radius:999px;padding:12px 18px;font-size:16px;background:var(--surface-2)}
+.send{width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}
+@media(prefers-reduced-motion:no-preference){.m{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+ .typing span{animation:bl 1s infinite}.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}@keyframes bl{50%{opacity:1;transform:translateY(-3px)}}}
+</style>{% endblock %}
+{% block hero %}
+<h1>Book a <em>roof or gutter</em> inspection in two minutes</h1>
+<p>Answer a few quick questions and we'll confirm a time for a free, no-obligation inspection.</p>
+{% endblock %}
 {% block body %}
-<div class="card" style="max-width:560px;margin:auto">
-<h3 style="margin-top:0">{{ company() }} · Book an inspection</h3>
-<div id="log" style="height:380px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:10px"></div>
-<form id="f" class="inline" style="margin-top:8px"><input id="t" style="flex:1" autocomplete="off" placeholder="Type your answer"><button>Send</button></form>
-<p class="note">Automated assistant. Reply STOP to opt out of marketing messages.</p></div>
+<div class="phone">
+  <div class="pbar"><span class="av"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v9h14v-9"/></svg></span>
+    <div><b>{{ company() }}</b><small>Automated booking assistant</small></div></div>
+  <div class="prog"><i id="pr"></i></div>
+  <div id="log" aria-live="polite"></div>
+  <div id="chips"></div>
+  <form id="f"><input id="t" autocomplete="off" placeholder="Type your answer" aria-label="Your answer">
+    <button class="send" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+</div>
+<div class="foot">Automated assistant. Reply STOP to opt out of marketing messages. Prefer a form? <a href="/quote">Use the quote form</a></div>
 <script>
-let state = null, submitted = false;
-const log = document.getElementById('log');
-function add(who, text) { const d = document.createElement('div'); d.style.margin = '6px 0';
-  d.innerHTML = `<b>${who}:</b> `; d.appendChild(document.createTextNode(text)); log.appendChild(d); log.scrollTop = 1e9; }
-async function send(text) {
-  const r = await fetch('/api/agent', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({state, text, submitted})});
-  const j = await r.json(); state = j.state; if (j.lead) submitted = true; add('Assistant', j.reply);
+const STEPS = ["service","address","roof_age","gutters","issue","preferred_date","name","contact","consent","done"];
+const CHIPS = {service:["Roof replacement","Gutters","Both","Not sure"], roof_age:["About 20 years","Not sure"],
+  gutters:["Overflowing, about 15 years","Sagging gutters","Want gutter guards","No problems"],
+  issue:["A leak in the ceiling","Damage after a storm","No problems"], preferred_date:["Weekday mornings","Saturday","Any time"],
+  consent:["YES","NO"]};
+let state = null, submitted = false, busy = false;
+const log = document.getElementById('log'), chips = document.getElementById('chips'), pr = document.getElementById('pr');
+function add(cls, text) { const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = text; log.appendChild(d); log.scrollTop = 1e9; return d; }
+function render() {
+  const st = state ? JSON.parse(state) : {step: 'service'};
+  pr.style.width = (100 * STEPS.indexOf(st.step) / (STEPS.length - 1)) + '%';
+  chips.innerHTML = '';
+  (CHIPS[st.step] || []).forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.onclick = () => go(c); chips.appendChild(b); });
 }
-document.getElementById('f').onsubmit = e => { e.preventDefault(); const t = document.getElementById('t'); if (!t.value) return;
-  add('You', t.value); send(t.value); t.value = ''; };
-send('');
+async function send(text) {
+  busy = true; const t = add('b typing', ''); t.innerHTML = '<span></span><span></span><span></span>';
+  try {
+    const r = await fetch('/api/agent', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({state, text, submitted})});
+    const j = await r.json(); state = j.state; if (j.lead) submitted = true;
+    t.remove(); add('b', j.reply);
+  } catch (e) { t.remove(); add('b', 'Sorry, something went wrong. Please try again or use the quote form.'); }
+  busy = false; render();
+}
+function go(text) { if (busy || !text) return; add('u', text); send(text); }
+document.getElementById('f').onsubmit = e => { e.preventDefault(); const t = document.getElementById('t'); go(t.value.trim()); t.value = ''; };
+render(); send('');
 </script>
 {% endblock %}

@@ -3,57 +3,97 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ company() }}{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-.viz-root, body {
+body {
   color-scheme: light;
-  --surface-0:#f6f6f4; --surface-1:#ffffff; --border:#e2e2de;
-  --text-primary:#191919; --text-secondary:#666666;
-  --accent:#257de0;
-  /* sequential blue ramp for score (magnitude): light -> dark */
-  --seq-1:#cfe2f8; --seq-2:#8fbcef; --seq-3:#4a93e4; --seq-4:#1f63b8; --seq-5:#123f78;
-  --good:#008a17; --warn:#b26b00; --critical:#c62828;
+  --brand:#0e3b43; --brand-2:#0b2a30; --brand-ink:#e6f1f2;
+  --surface-0:#f3f5f5; --surface-1:#ffffff; --surface-2:#f7f9f9; --border:#e1e7e8;
+  --text-primary:#14222a; --text-secondary:#5b6b72;
+  --accent:#d9481c; --accent-2:#ea6a35; --link:#0b6e7a;
+  /* sequential teal ramp for score (magnitude): light -> dark */
+  --seq-1:#d6ecee; --seq-2:#97cfd5; --seq-3:#3fa3ad; --seq-4:#13737e; --seq-5:#0b3f47;
+  --good:#0a7d3b; --good-bg:#e3f4ea; --warn:#b26b00; --critical:#c0392b; --critical-bg:#fbe9e7;
+  --shadow:0 1px 2px rgba(16,40,48,.06),0 8px 24px -12px rgba(16,40,48,.18);
 }
 @media (prefers-color-scheme: dark) {
-  body { color-scheme: dark; --surface-0:#111; --surface-1:#191919; --border:#333; --text-primary:#efefef;
-         --text-secondary:#9c9c9c; --accent:#338ced;
-         --seq-1:#1d3550; --seq-2:#25507f; --seq-3:#338ced; --seq-4:#7fb5f2; --seq-5:#cfe2f8;
-         --good:#0aac23; --warn:#d28e05; --critical:#eb6263; }
+  body { color-scheme: dark; --surface-0:#0d1517; --surface-1:#142024; --surface-2:#18272c; --border:#24363b;
+         --text-primary:#e8f0f1; --text-secondary:#93a6ab; --link:#5cc3cd; --accent:#ff7a4d; --accent-2:#ff946b;
+         --seq-1:#173a40; --seq-2:#1e5a62; --seq-3:#2b8b95; --seq-4:#5cc3cd; --seq-5:#b9e6ea;
+         --good:#3ccf7a; --good-bg:#12301f; --critical:#ff6b5b; --critical-bg:#3a1b17; --shadow:none; }
 }
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--surface-0);color:var(--text-primary)}
-a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
-header{display:flex;gap:18px;align-items:center;padding:10px 20px;background:var(--surface-1);border-bottom:1px solid var(--border);flex-wrap:wrap}
-header strong{margin-right:12px}
-main{padding:20px;max-width:1400px;margin:0 auto}
-.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px}
-.grid{display:grid;gap:16px}
-.g2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
-.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
-.tile .v{font-size:24px;font-weight:600}.tile .l{color:var(--text-secondary);font-size:12px}
+body{margin:0;font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--surface-0);color:var(--text-primary);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:Manrope,Inter,system-ui,sans-serif;letter-spacing:-.01em;line-height:1.2}
+h2{font-size:22px;font-weight:800}h3{font-size:16px;font-weight:700}h4{font-size:14px;font-weight:700;margin:18px 0 6px}
+a{color:var(--link);text-decoration:none;font-weight:500} a:hover{text-decoration:underline}
+/* top navigation */
+.nav{position:sticky;top:0;z-index:1100;background:var(--brand);color:var(--brand-ink);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.nav-in{display:flex;align-items:center;gap:6px;max-width:1400px;margin:0 auto;padding:10px 20px;overflow-x:auto;scrollbar-width:none}
+.nav-in::-webkit-scrollbar{display:none}
+.logo{display:flex;align-items:center;gap:10px;margin-right:18px;white-space:nowrap;color:#fff;font:800 15px Manrope,sans-serif}
+.logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center}
+.logo small{display:block;font:500 11px Inter,sans-serif;color:#9fc3c8}
+.nav a{color:#cfe3e6;padding:7px 12px;border-radius:999px;white-space:nowrap;font-weight:500}
+.nav a:hover{background:rgba(255,255,255,.08);color:#fff;text-decoration:none}
+.nav a.on{background:rgba(255,255,255,.14);color:#fff}
+.nav .sp{flex:1}
+.nav a.cta{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff}
+main{padding:24px 20px 48px;max-width:1400px;margin:0 auto}
+.page-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 18px}
+.page-h h2{margin:0}.page-h p{margin:4px 0 0;color:var(--text-secondary)}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:18px;box-shadow:var(--shadow);overflow-x:auto}
+.card > h3:first-child{margin-top:0}
+.grid{display:grid;gap:18px;align-items:start}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+.tile .v{font:800 26px Manrope,sans-serif;letter-spacing:-.02em}.tile .l{color:var(--text-secondary);font-size:12px;margin-top:2px}
+.tile.hl{background:var(--brand);border-color:var(--brand);color:#fff}.tile.hl .l{color:#9fc3c8}
+.tbl{overflow-x:auto;margin:0 -4px}
 table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
-th{color:var(--text-secondary);font-weight:500;font-size:12px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+th{color:var(--text-secondary);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em;background:var(--surface-2)}
+th:first-child{border-top-left-radius:8px}th:last-child{border-top-right-radius:8px}
+tbody tr:hover td,table tr:hover td{background:var(--surface-2)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .muted{color:var(--text-secondary)}
-.pill{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--border);font-size:12px;margin:1px}
-.score{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:1px 6px;font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;margin:2px 2px 2px 0;white-space:nowrap}
+.pill.g{background:#e6f4f5;border-color:#bfe0e3;color:#0b5560}
+.score{display:inline-block;min-width:38px;text-align:center;border-radius:999px;padding:2px 9px;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
 .s5{background:var(--seq-5);color:#fff}.s4{background:var(--seq-4);color:#fff}.s3{background:var(--seq-3);color:#fff}
-.s2{background:var(--seq-2);color:var(--text-primary)}.s1{background:var(--seq-1);color:var(--text-primary)}
-.bar{height:10px;border-radius:0 4px 4px 0;background:var(--accent);min-width:2px}
-.ok{color:var(--good)}.no{color:var(--critical)}
-input,select,textarea,button{font:inherit;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary)}
-button{background:var(--accent);color:#fff;border:none;cursor:pointer}
-form.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.s2{background:var(--seq-2);color:#0b2a30}.s1{background:var(--seq-1);color:#0b2a30}
+.bar{height:8px;border-radius:999px;background:linear-gradient(90deg,var(--seq-3),var(--seq-4));min-width:3px}
+.ok{color:var(--good);font-weight:600}.no{color:var(--critical);font-weight:600}
+input,select,textarea,button{font:inherit;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-1);color:var(--text-primary)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--seq-3);box-shadow:0 0 0 3px rgba(63,163,173,.2)}
+button,.btn{display:inline-block;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border:none;cursor:pointer;font-weight:600;border-radius:999px;padding:10px 20px}
+button:hover,.btn:hover{filter:brightness(1.05);text-decoration:none}
+.btn.ghost{background:transparent;color:var(--link);border:1px solid var(--border)}
+form.inline{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .note{font-size:12px;color:var(--text-secondary)}
+pre{font:13px/1.5 Inter,sans-serif;background:var(--surface-2);border-radius:10px;padding:10px 12px}
+@media (max-width:640px){ main{padding:16px 12px 40px} .card{padding:14px} .tile .v{font-size:22px} }
 </style>
 {% block head %}{% endblock %}
 </head>
 <body>
 {% block header %}
-<header><strong>{{ company() }} · Lead Intelligence</strong>
-<a href="/dashboard">Dashboard</a><a href="/leads?min_score=60">Leads</a><a href="/storms">Storms</a>
-<a href="/neighborhoods">Neighborhoods</a><a href="/campaigns">Campaigns</a><a href="/quote" target="_blank">Quote form</a><a href="/chat" target="_blank">AI assistant</a></header>
+{% set here = request.url.path if request is defined else '' %}
+<nav class="nav"><div class="nav-in">
+  <span class="logo"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v9h14v-9"/></svg></i>
+    <span>{{ company() }}<small>Lead intelligence</small></span></span>
+  <a href="/dashboard" class="{{ 'on' if here.startswith('/dashboard') }}">Dashboard</a>
+  <a href="/leads?min_score=60" class="{{ 'on' if here.startswith('/leads') }}">Leads</a>
+  <a href="/storms" class="{{ 'on' if here.startswith('/storms') }}">Storms</a>
+  <a href="/neighborhoods" class="{{ 'on' if here.startswith('/neighborhoods') }}">Neighborhoods</a>
+  <a href="/campaigns" class="{{ 'on' if here.startswith('/campaigns') }}">Campaigns</a>
+  <span class="sp"></span>
+  <a href="/quote" target="_blank">Quote form</a>
+  <a href="/chat" target="_blank" class="cta">Booking assistant</a>
+</div></nav>
 {% endblock %}
 <main>{% block body %}{% endblock %}</main>
 </body></html>

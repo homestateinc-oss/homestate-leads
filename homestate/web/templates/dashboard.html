@@ -4,8 +4,9 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 {% endblock %}
 {% block body %}
+<div class="page-h"><div><h2>Dashboard</h2><p>Roof and gutter opportunities across the DC metro, ranked by evidence.</p></div><a class="btn" href="/leads?min_score=75">High-priority leads</a></div>
 <div class="tiles">
-  <div class="tile"><div class="v">{{ k.new_today }}</div><div class="l">New leads today</div></div>
+  <div class="tile hl"><div class="v">{{ k.new_today }}</div><div class="l">New leads today</div></div>
   <div class="tile"><div class="v">{{ k.new_week }}</div><div class="l">New this week</div></div>
   <div class="tile"><div class="v">{{ k.new_month }}</div><div class="l">New this month</div></div>
   <div class="tile"><div class="v">{{ k.qualified }}</div><div class="l">Qualified (score 60+)</div></div>
@@ -24,7 +25,7 @@
 <div class="card">
   <h3 style="margin-top:0">Opportunity map</h3>
   <div class="note">Dots: properties scoring 40+, darker = higher score. Rings: storm reports (solid = verified ground report, dashed = warning only). A storm report never means a specific roof is damaged.</div>
-  <div id="map" style="height:430px;border-radius:8px;margin-top:8px"></div>
+  <div id="map" style="height:430px;border-radius:12px;margin-top:8px"></div>
   <div class="note" style="margin-top:6px">
     <span class="score s2">40-59</span> long-term marketing · <span class="score s3">60-74</span> moderate ·
     <span class="score s4">75-89</span> strong · <span class="score s5">90+</span> highest priority

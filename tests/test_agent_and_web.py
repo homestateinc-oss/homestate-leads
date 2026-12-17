@@ -11,11 +11,29 @@ def test_agent_templates_make_no_prohibited_claims():
 
 def test_agent_conversation_flow():
     c, msg = sales.start()
-    for said in ["Both please", "42 Demo Lane, Rockville MD 20850", "about 25 years", "we had a leak after the storm",
+    for said in ["Both please", "42 Demo Lane, Rockville MD 20850", "about 25 years",
+                 "they overflow and are about 15 years old, quote guards too", "we had a leak after the storm",
                  "Tuesday morning", "Pat", "301-555-0123", "no"]:
         c, msg = sales.handle(c, said)
     assert c.step == "done" and c.service == "both" and c.zip == "20850" and c.roof_age_years == 25
     assert c.leak and c.storm_damage_suspected and c.phone == "+13015550123" and c.sms_marketing_consent is False
+    assert c.gutter_age_years == 15 and c.gutter_problem and c.gutter_guards
+
+
+def test_gutter_only_skips_roof_age_and_asks_about_gutters():
+    c, _ = sales.start()
+    c, _ = sales.handle(c, "just gutters")
+    c, msg = sales.handle(c, "7 Demo Ct, Columbia 21044")
+    assert c.step == "gutters" and "gutter guards" in msg and "roof" not in msg.lower()
+    c, msg = sales.handle(c, "sagging and leaking seams")
+    assert c.gutter_problem is True and c.step == "issue" and "basement" in msg
+
+
+def test_roof_only_skips_gutter_question():
+    c, _ = sales.start()
+    for said in ["roof", "1 Demo Ct 20850", "20 years"]:
+        c, msg = sales.handle(c, said)
+    assert c.step == "issue"
 
 
 def test_agent_insurance_question_is_deflected():
@@ -68,4 +86,17 @@ def test_agent_api_end_to_end(s):
     for said in ["roof", "9 Demo Way 22030", "not sure", "no", "Friday", "Sam", "sam@example.com", "yes"]:
         j = c.post("/api/agent", json={"state": j["state"], "text": said}).json()
     assert j["done"] and j["lead"].startswith("HS-")
-    assert c.get("/l/24031/roof").status_code == 200
+    assert c.get("/l/24031/roof").status_code == 200 and c.get("/l/24027/gutter").status_code == 200
+    assert c.get("/chat").status_code == 200
+
+
+def test_quote_form_records_gutter_details(s):
+    c = _client(s)
+    r = c.post("/quote", data={"service": "gutter", "address_line": "5 Test Ct", "zip": "21044", "name": "G",
+                               "email": "g@example.com", "gutter_problems": ["overflowing", "sagging"], "gutter_guards": "1"})
+    assert r.status_code == 200
+    from homestate.db import Evidence, Lead
+    ev = s.query(Evidence).filter(Evidence.kind == "inbound_inquiry").one()
+    assert ev.detail["gutter_problem"] is True and ev.detail["gutter_guards"] is True and "gutter guards" in ev.summary
+    lead = s.query(Lead).one()
+    assert "Active gutter inquiry" in lead.categories and lead.gutter_score >= 90 and "overflowing" in lead.notes

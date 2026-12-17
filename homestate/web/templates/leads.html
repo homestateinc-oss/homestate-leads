@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% from "_score.html" import score %}
 {% block body %}
+<div class="page-h"><div><h2>Leads</h2><p>Every property and homeowner request, with roof and gutter scores side by side.</p></div></div>
 <div class="card"><form class="inline" method="get">
   <select name="county"><option value="">All counties</option>{% for t in territories %}<option value="{{ t.fips }}" {{ 'selected' if f.county==t.fips }}>{{ t.name }} (T{{ t.tier }})</option>{% endfor %}</select>
   <label>Min score <input type="number" name="min_score" value="{{ f.min_score }}" style="width:70px"></label>

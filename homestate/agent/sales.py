@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass, field
 from ..address import normalize_email, normalize_phone
 from ..config import settings
 
-STEPS = ["service", "address", "roof_age", "issue", "preferred_date", "name", "contact", "consent", "done"]
+STEPS = ["service", "address", "roof_age", "gutters", "issue", "preferred_date", "name", "contact", "consent", "done"]
 
 
 @dataclass
@@ -26,6 +26,9 @@ class Conversation:
     zip: str | None = None
     roof_age_years: int | None = None
     roof_age_known: bool | None = None
+    gutter_age_years: int | None = None
+    gutter_problem: bool | None = None
+    gutter_guards: bool | None = None
     leak: bool | None = None
     storm_damage_suspected: bool | None = None
     preferred_date: str | None = None
@@ -59,7 +62,10 @@ PROMPTS = {
     "service": "Thanks for reaching out to {company}! Are you interested in a roof replacement, gutters, or both?",
     "address": "Great. What's the address of the property (street and ZIP)?",
     "roof_age": "Do you know roughly how old the roof is? An estimate is fine, or say \"not sure\".",
+    "gutters": ("Now the gutters: roughly how old are they, and have you seen any overflowing, sagging, leaking seams, "
+                "clogged downspouts or water pooling near the foundation? Tell us too if you'd like gutter guards quoted."),
     "issue": "Have you noticed any leaks, missing shingles, overflowing gutters, or damage after a recent storm?",
+    "issue_gutter": "Have you noticed water getting into the house or basement, or any damage after a recent storm?",
     "preferred_date": "What days or times work best for a free on-site inspection?",
     "name": "Who should our inspector ask for?",
     "contact": "What's the best phone number or email to confirm your appointment?",
@@ -112,6 +118,19 @@ def rule_extract(step: str, text: str) -> dict:
             out["roof_age_years"], out["roof_age_known"] = int(m.group(1)), True
         elif any(w in low for w in ("not sure", "don't know", "dont know", "no idea", "unsure")):
             out["roof_age_known"] = False
+    elif step == "gutters":
+        y = re.search(r"\b(19[5-9]\d|20[0-2]\d)\b", low)
+        m = re.search(r"\b(\d{1,2})\s*(\+|plus)?\s*(years?|yrs?)\b", low)
+        if y:
+            from datetime import date
+            out["gutter_age_years"] = date.today().year - int(y.group(1))
+        elif m:
+            out["gutter_age_years"] = int(m.group(1))
+        no_problem = re.search(r"\b(no|none|nothing|fine|good)\b", low) and not re.search(r"overflow|sag|leak|clog", low)
+        out["gutter_problem"] = False if no_problem else bool(re.search(
+            r"overflow|spill|sag|leak|drip|clog|block|pool|puddle|detach|pull(ing)? away|loose|rust|ice dam|fascia|basement|foundation", low))
+        if re.search(r"guard|leaf ?filter|screen|cover|helmet", low):
+            out["gutter_guards"] = not re.search(r"\b(no|don'?t|not)\b[^.]*guard", low)
     elif step == "issue":
         out["leak"] = bool(re.search(r"\bleak|drip|water (stain|spot)|ceiling", low))
         out["storm_damage_suspected"] = bool(re.search(r"storm|hail|wind|tree|blew|missing shingle", low))
@@ -144,6 +163,9 @@ EXTRACT_SCHEMA = {
         "zip": {"type": ["string", "null"]},
         "roof_age_years": {"type": ["integer", "null"]},
         "roof_age_known": {"type": ["boolean", "null"]},
+        "gutter_age_years": {"type": ["integer", "null"]},
+        "gutter_problem": {"type": ["boolean", "null"]},
+        "gutter_guards": {"type": ["boolean", "null"]},
         "leak": {"type": ["boolean", "null"]},
         "storm_damage_suspected": {"type": ["boolean", "null"]},
         "preferred_date": {"type": ["string", "null"]},
@@ -151,7 +173,8 @@ EXTRACT_SCHEMA = {
         "phone": {"type": ["string", "null"]},
         "email": {"type": ["string", "null"]},
     },
-    "required": ["service", "address_line", "zip", "roof_age_years", "roof_age_known", "leak",
+    "required": ["service", "address_line", "zip", "roof_age_years", "roof_age_known", "gutter_age_years",
+                 "gutter_problem", "gutter_guards", "leak",
                  "storm_damage_suspected", "preferred_date", "name", "phone", "email"],
     "additionalProperties": False,
 }
@@ -198,13 +221,31 @@ def extract(step: str, text: str) -> dict:
 
 def _step_satisfied_keys(step: str) -> tuple[str, ...]:
     return {"service": ("service",), "address": ("address_line",), "roof_age": ("roof_age_years", "roof_age_known"),
+            "gutters": ("gutter_age_years", "gutter_problem", "gutter_guards"),
             "issue": ("leak", "storm_damage_suspected"), "preferred_date": ("preferred_date",), "name": ("name",),
             "contact": ("phone", "email"), "consent": ("sms_marketing_consent",)}.get(step, ())
 
 
 # ---------------- dialogue ----------------
 
+def _applies(step: str, c: Conversation) -> bool:
+    if step == "roof_age":
+        return c.service != "gutter"
+    if step == "gutters":
+        return c.service != "roof"
+    return True
+
+
+def _next_step(c: Conversation) -> str:
+    i = STEPS.index(c.step) + 1
+    while not _applies(STEPS[i], c):
+        i += 1
+    return STEPS[i]
+
+
 def _render(step: str, c: Conversation) -> str:
+    if step == "issue" and c.service == "gutter":
+        step = "issue_gutter"
     svc = {"roof": "roof", "gutter": "gutter", "both": "roof and gutter", "unsure": "roof and gutter"}.get(c.service or "", "roof")
     return PROMPTS[step].format(company=settings().company_name, name=c.name or "there", service_text=svc,
                                 address=c.address_line or "your property")
@@ -244,7 +285,7 @@ def handle(c: Conversation, text: str) -> tuple[Conversation, str]:
         if hasattr(c, k):
             setattr(c, k, v)
     if not any(k in data for k in _step_satisfied_keys(c.step)):
-        if c.step in ("roof_age", "issue", "preferred_date"):
+        if c.step in ("roof_age", "gutters", "issue", "preferred_date"):
             pass  # optional answers: move on
         elif c.step == "consent":
             c.sms_marketing_consent = False  # silence is NOT consent
@@ -257,7 +298,7 @@ def handle(c: Conversation, text: str) -> tuple[Conversation, str]:
         c.step = "address"
         c.transcript.append({"role": "assistant", "text": reply})
         return c, reply
-    c.step = STEPS[STEPS.index(c.step) + 1]
+    c.step = _next_step(c)
     reply = prefix + _render(c.step, c)
     c.transcript.append({"role": "assistant", "text": reply})
     return c, reply

@@ -256,7 +256,8 @@ def _score_service(service: str, facts: Facts, today: date, roof_score_for_bundl
     if getattr(intent, "matched", False):
         floor = floors.get(getattr(intent, "kind", ""), 0)
         d = getattr(intent, "detail", {})
-        floor += floors.get("reported_problem_bonus", 0) if (d.get("leak") or d.get("storm_damage_suspected")) else 0
+        floor += floors.get("reported_problem_bonus", 0) if (d.get("leak") or d.get("storm_damage_suspected")
+                                                                 or (service == "gutter" and d.get("gutter_problem"))) else 0
         if score < floor:
             caps.append(f"Raised to {floor}: active {intent.kind.replace('_', ' ')} for this service")  # type: ignore[attr-defined]
             score = min(100, floor)

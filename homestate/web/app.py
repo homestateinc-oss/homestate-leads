@@ -220,7 +220,8 @@ def quote_form(request: Request, service: str = "roof", campaign: str | None = N
 def quote_submit(request: Request, service: str = Form(...), address_line: str = Form(...), zip: str = Form(...),
                  name: str = Form(...), phone: str = Form(""), email: str = Form(""), message: str = Form(""),
                  preferred_date: str = Form(""), sms_consent: str = Form(""), email_consent: str = Form(""),
-                 campaign: str = Form(""), website: str = Form(""), s=Depends(db)):
+                 campaign: str = Form(""), website: str = Form(""), gutter_problems: list[str] = Form([]),
+                 gutter_guards: str = Form(""), s=Depends(db)):
     if website:  # honeypot field: bots fill it, people don't see it
         return page(request, "thanks.html", lead=None)
     if not phone and not email:
@@ -230,10 +231,15 @@ def quote_submit(request: Request, service: str = Form(...), address_line: str =
     lead = create_inbound_lead(s, Inquiry(
         service=service, address_line=address_line, zip=zip, name=name, phone=phone, email=email, message=message,
         preferred_date=preferred_date, source="inbound_form", campaign=campaign or None,
+        gutter_problem=(bool([g for g in gutter_problems if g != "none"]) if gutter_problems else None),
+        gutter_guards=bool(gutter_guards) or None,
         sms_marketing_consent=bool(sms_consent), consent_text_sms=sms_text,
         email_marketing_consent=bool(email_consent), consent_text_email=EMAIL_CONSENT_TEXT.format(company=cfg.company_name),
         capture_url=str(request.url), ip=request.client.host if request.client else None,
         user_agent=request.headers.get("user-agent")))
+    if gutter_problems:
+        lead.notes = ((lead.notes or "") + "\nGutter issues reported: " + ", ".join(gutter_problems)).strip()
+        s.commit()
     return page(request, "thanks.html", lead=lead)
 
 
@@ -263,6 +269,7 @@ async def agent_message(request: Request, s=Depends(db)):
         lead = create_inbound_lead(s, Inquiry(
             service=c.service or "unsure", address_line=c.address_line, zip=c.zip or "", name=c.name, phone=c.phone,
             email=c.email, preferred_date=c.preferred_date, roof_age_years=c.roof_age_years, leak=c.leak,
+            gutter_age_years=c.gutter_age_years, gutter_problem=c.gutter_problem, gutter_guards=c.gutter_guards,
             storm_damage_suspected=c.storm_damage_suspected, source="ai_agent",
             sms_marketing_consent=c.sms_marketing_consent,
             consent_text_sms=sales.SMS_CONSENT_TEXT.format(company=settings().company_name),

@@ -29,6 +29,9 @@ class Inquiry:
     message: str | None = None
     preferred_date: str | None = None
     roof_age_years: int | None = None
+    gutter_age_years: int | None = None
+    gutter_problem: bool | None = None
+    gutter_guards: bool | None = None
     leak: bool | None = None
     storm_damage_suspected: bool | None = None
     source: str = "inbound_form"   # inbound_form|ai_agent|phone_inbound|referral
@@ -55,14 +58,18 @@ def create_inbound_lead(s: Session, q: Inquiry) -> Lead:
     z = zip5(q.zip) or ""
     prop, _ = upsert_property(s, {"address_line": q.address_line, "zip": z,
                                   "county_fips": ZIP_PREFIX_COUNTY.get(z[:3]), "state": _guess_state(z)})
-    details = {"service": q.service, "roof_age_years": q.roof_age_years, "leak": q.leak,
+    details = {"service": q.service, "roof_age_years": q.roof_age_years,
+               "gutter_age_years": q.gutter_age_years, "gutter_problem": q.gutter_problem,
+               "gutter_guards": q.gutter_guards, "leak": q.leak,
                "storm_damage_suspected": q.storm_damage_suspected, "preferred_date": q.preferred_date,
                "message": (q.message or "")[:1000]}
     kind = EvidenceKind.referral if q.source == "referral" else EvidenceKind.inbound_inquiry
     now = utcnow()
     add_evidence(s, prop, kind=kind,
                  summary=f"Homeowner requested a {q.service} inspection via {q.source}"
-                         + (f"; reports a leak" if q.leak else "") + (f"; suspects storm damage" if q.storm_damage_suspected else ""),
+                         + (f"; reports a leak" if q.leak else "") + (f"; suspects storm damage" if q.storm_damage_suspected else "")
+                         + ("; reports a gutter problem" if q.gutter_problem else "")
+                         + ("; wants gutter guards quoted" if q.gutter_guards else ""),
                  source_name=q.source, source_ref=f"{q.source}:{now.isoformat()}", source_url=q.capture_url,
                  observed_on=now.date(), verified=True, confidence=1.0, detail=details)
     lead = rescore(s, prop, source=q.source)

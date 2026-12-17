@@ -1,5 +1,6 @@
-{% extends "base.html" %}{% block header %}{% endblock %}
-{% block body %}<div class="card" style="max-width:520px;margin:auto">
-{% if done %}<h2>You're unsubscribed</h2><p>You won't receive marketing messages from {{ company() }} at that address or number.</p>
-{% else %}<h2>Unsubscribe</h2><form method="post"><p><input name="value" value="{{ email }}" placeholder="Email or phone number" required style="width:100%"></p><button>Unsubscribe</button></form>{% endif %}
+{% extends "public.html" %}
+{% block hero %}<h1>{{ "You're unsubscribed" if done else "Unsubscribe" }}</h1>{% endblock %}
+{% block body %}<div class="panel narrow">
+{% if done %}<p style="margin:0">You won't receive marketing messages from {{ company() }} at that address or number.</p>
+{% else %}<form method="post"><div class="field"><label class="f">Email or phone number</label><input name="value" value="{{ email }}" required></div><button>Unsubscribe</button></form>{% endif %}
 </div>{% endblock %}
