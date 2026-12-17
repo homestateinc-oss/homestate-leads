@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card"><h2 style="margin-top:0">Campaigns</h2>
+<p class="note">Campaigns are generated as drafts. Nothing launches or sends until a person approves it here, and approval is blocked while the copy contains prohibited claims.</p>
+<table><tr><th>Name</th><th>Channel</th><th>Service</th><th>Status</th><th>Keywords / content</th><th>Issues</th><th></th></tr>
+{% for c in rows %}<tr><td>{{ c.name }}</td><td>{{ c.channel }}</td><td>{{ c.service }}</td><td>{{ c.status }}{% if c.approved_by %}<div class="note">by {{ c.approved_by }}</div>{% endif %}</td>
+<td><details><summary>view</summary><pre style="white-space:pre-wrap;font-size:12px">{{ c.content|tojson(indent=2) }}</pre></details></td>
+<td class="{{ 'no' if c.content.get('lint_issues') }}">{{ c.content.get('lint_issues')|join(', ') or 'none' }}</td>
+<td>{% if c.status=='draft' %}<form method="post" action="/campaigns/{{ c.id }}/approve"><button>Approve</button></form>{% endif %}</td></tr>{% endfor %}
+</table>{% if not rows %}<p class="muted">No campaigns yet. Run <code>homestate draft-campaigns</code>.</p>{% endif %}</div>
+{% endblock %}

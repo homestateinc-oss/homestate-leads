@@ -1,0 +1,37 @@
+# Territories: administrators edit this file (or the `territories` table after `homestate sync-territories`).
+# tier: 1 = highest priority. priority_weight multiplies nothing in the lead score itself;
+# it orders work queues, report sections, and marketing budget recommendations.
+# zip_include / zip_exclude: optional ZIP-level overrides for marketing territories.
+# reroof_permit_required: true only after confirming with the county that replacing roof coverings on a
+# single-family home needs a permit. Where re-roofing is permit-exempt (or unknown), a missing roof permit
+# says nothing about roof age, so the scorer does not treat "no permit found" as corroboration.
+
+territories:
+  # ---------------- Tier 1 ----------------
+  - {fips: "24031", name: "Montgomery County", state: MD, tier: 1, priority_weight: 1.0, adapter: md_sdat, reroof_permit_required: unknown}
+  - {fips: "24027", name: "Howard County",     state: MD, tier: 1, priority_weight: 1.0, adapter: md_sdat, reroof_permit_required: unknown}
+  - {fips: "51059", name: "Fairfax County",    state: VA, tier: 1, priority_weight: 1.0, adapter: fairfax, reroof_permit_required: unknown}
+  - {fips: "51013", name: "Arlington County",  state: VA, tier: 1, priority_weight: 1.0, adapter: arlington, reroof_permit_required: unknown}
+  # ---------------- Tier 2 ----------------
+  - {fips: "24033", name: "Prince George's County", state: MD, tier: 2, priority_weight: 0.7, adapter: md_sdat, reroof_permit_required: unknown}
+  - {fips: "24021", name: "Frederick County",       state: MD, tier: 2, priority_weight: 0.7, adapter: md_sdat, reroof_permit_required: unknown}
+  - {fips: "24003", name: "Anne Arundel County",    state: MD, tier: 2, priority_weight: 0.7, adapter: md_sdat, reroof_permit_required: unknown}
+  - {fips: "24013", name: "Carroll County",         state: MD, tier: 2, priority_weight: 0.7, adapter: md_sdat, reroof_permit_required: unknown}
+  - {fips: "51107", name: "Loudoun County",         state: VA, tier: 2, priority_weight: 0.7, adapter: null, reroof_permit_required: unknown}
+  - {fips: "51153", name: "Prince William County",  state: VA, tier: 2, priority_weight: 0.7, adapter: null, reroof_permit_required: unknown}
+  - {fips: "51510", name: "Alexandria",             state: VA, tier: 2, priority_weight: 0.7, adapter: null, reroof_permit_required: unknown}
+  - {fips: "51610", name: "Falls Church",           state: VA, tier: 2, priority_weight: 0.7, adapter: null, reroof_permit_required: unknown}
+  - {fips: "51600", name: "Fairfax City",           state: VA, tier: 2, priority_weight: 0.7, adapter: null, reroof_permit_required: unknown}
+  - {fips: "11001", name: "Washington, DC",         state: DC, tier: 2, priority_weight: 0.7, adapter: dc_cama, reroof_permit_required: unknown}
+
+# Contact-time and frequency rules per state. These are conservative defaults, NOT legal advice:
+# have counsel confirm before enabling any outbound phone/SMS campaign.
+calling_rules:
+  default: {start_hour: 8, end_hour: 21, max_attempts_per_24h: 3}
+  MD: {start_hour: 8, end_hour: 20, max_attempts_per_24h: 3}   # Maryland Stop the Spam Calls Act (2023)
+  VA: {start_hour: 8, end_hour: 21, max_attempts_per_24h: 3}   # Virginia Telephone Privacy Protection Act
+  DC: {start_hour: 8, end_hour: 21, max_attempts_per_24h: 3}
+
+# Door-to-door: many municipalities require a solicitor/peddler license. The system blocks
+# canvassing lists for a territory until someone records the license check here.
+canvassing_license_verified: {}

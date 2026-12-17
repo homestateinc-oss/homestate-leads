@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "homestate"
+version = "0.1.0"
+description = "Residential roofing & gutter opportunity intelligence platform (DC metro)"
+requires-python = ">=3.11"
+dependencies = [
+  "sqlalchemy>=2.0",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "jinja2>=3.1",
+  "python-multipart>=0.0.9",
+  "httpx>=0.27",
+  "pyyaml>=6.0",
+  "typer>=0.12",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.1"]
+ai = ["anthropic>=2.20"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+homestate = "homestate.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["homestate*"]
+
+[tool.setuptools.package-data]
+homestate = ["web/templates/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

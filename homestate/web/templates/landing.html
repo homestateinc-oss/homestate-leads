@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block header %}{% endblock %}
+{% block title %}{{ service_text }} in {{ area }} | {{ company }}{% endblock %}
+{% block body %}
+<div class="card" style="max-width:820px;margin:auto">
+<h1 style="margin-top:0">{{ service_text }} in {{ area }}</h1>
+<p>Local, licensed and insured. Complete tear-off and replacement, seamless gutters, gutter guards and drainage upgrades for {{ area }} homes.</p>
+<ul><li>Free on-site inspection and written estimate</li><li>Architectural and premium shingle systems</li><li>Seamless aluminum, oversized and copper gutters</li><li>Photos of what we find, explained plainly</li></ul>
+<p><a href="/quote?service={{ service }}&campaign=landing-{{ fips }}-{{ service }}"><button>Book a free inspection</button></a> {% if phone %}or call {{ phone }}{% endif %}</p>
+{% if licenses %}<p class="note">{{ licenses }}</p>{% endif %}
+<p class="note">We can't promise insurance coverage or approval; that decision belongs to your insurer.</p>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"RoofingContractor","name":"{{ company }}","areaServed":"{{ area }}","telephone":"{{ phone }}"}</script>
+</div>{% endblock %}
