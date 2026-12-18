@@ -11,29 +11,34 @@ def test_agent_templates_make_no_prohibited_claims():
 
 def test_agent_conversation_flow():
     c, msg = sales.start()
-    for said in ["Both please", "42 Demo Lane, Rockville MD 20850", "about 25 years",
-                 "they overflow and are about 15 years old, quote guards too", "we had a leak after the storm",
-                 "Tuesday morning", "Pat", "301-555-0123", "no"]:
+    answers = ["Both please", "42 Demo Lane, Rockville MD 20850",
+               "roof is about 25 years, gutters overflow and are 15 years old, quote guards too; we had a leak after the storm",
+               "Pat Lee 301-555-0123"]
+    for said in answers:
         c, msg = sales.handle(c, said)
     assert c.step == "done" and c.service == "both" and c.zip == "20850" and c.roof_age_years == 25
     assert c.leak and c.storm_damage_suspected and c.phone == "+13015550123" and c.sms_marketing_consent is False
-    assert c.gutter_age_years == 15 and c.gutter_problem and c.gutter_guards
+    assert c.gutter_age_years == 15 and c.gutter_problem and c.gutter_guards and c.name == "Pat Lee"
+    assert len([t for t in c.transcript if t["role"] == "user"]) == 4
 
 
-def test_gutter_only_skips_roof_age_and_asks_about_gutters():
+def test_gutter_question_is_tailored_and_no_is_fine():
     c, _ = sales.start()
     c, _ = sales.handle(c, "just gutters")
     c, msg = sales.handle(c, "7 Demo Ct, Columbia 21044")
-    assert c.step == "gutters" and "gutter guards" in msg and "roof" not in msg.lower()
-    c, msg = sales.handle(c, "sagging and leaking seams")
-    assert c.gutter_problem is True and c.step == "issue" and "basement" in msg
+    assert c.step == "details" and "gutter guards" in msg and "roof" not in msg.lower()
+    c, msg = sales.handle(c, "no")
+    assert c.step == "contact" and c.gutter_problem is False and not c.leak
 
 
-def test_roof_only_skips_gutter_question():
+def test_contact_asks_again_when_only_a_name_is_given():
     c, _ = sales.start()
-    for said in ["roof", "1 Demo Ct 20850", "20 years"]:
-        c, msg = sales.handle(c, said)
-    assert c.step == "issue"
+    for said in ["roof", "1 Demo Ct 20850", "no"]:
+        c, _ = sales.handle(c, said)
+    c, msg = sales.handle(c, "Sam")
+    assert c.step == "contact" and c.name == "Sam" and "Thanks, Sam" in msg
+    c, msg = sales.handle(c, "sam@example.com")
+    assert c.step == "done" and c.email == "sam@example.com" and "Thank you, Sam" in msg
 
 
 def test_agent_insurance_question_is_deflected():
@@ -43,12 +48,12 @@ def test_agent_insurance_question_is_deflected():
     assert c.step == "service" and c.service is None  # question is not taken as an answer
 
 
-def test_question_at_name_step_is_not_a_name():
+def test_question_at_contact_step_is_not_a_name():
     c, _ = sales.start()
-    for said in ["roof", "1 Demo Ct 20850", "not sure", "no", "Monday"]:
+    for said in ["roof", "1 Demo Ct 20850", "no"]:
         c, _ = sales.handle(c, said)
     c, msg = sales.handle(c, "How much does a new roof cost?")
-    assert c.step == "name" and c.name is None and "written estimate" in msg
+    assert c.step == "contact" and c.name is None and "written estimate" in msg
 
 
 def _client(s):
@@ -83,7 +88,7 @@ def test_quote_form_creates_lead_with_consent_records(s):
 def test_agent_api_end_to_end(s):
     c = _client(s)
     j = c.post("/api/agent", json={}).json()
-    for said in ["roof", "9 Demo Way 22030", "not sure", "no", "Friday", "Sam", "sam@example.com", "yes"]:
+    for said in ["roof", "9 Demo Way 22030", "no", "Sam sam@example.com"]:
         j = c.post("/api/agent", json={"state": j["state"], "text": said}).json()
     assert j["done"] and j["lead"].startswith("HS-")
     assert c.get("/l/24031/roof").status_code == 200 and c.get("/l/24027/gutter").status_code == 200

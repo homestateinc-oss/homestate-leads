@@ -56,7 +56,7 @@ def test_tracked_and_referral_leads_keep_their_campaign(s):
     c.post("/quote", data={"service": "roof", "address_line": "3 Test Ct", "zip": "20850", "name": "R",
                            "email": "r@example.com", "campaign": "yard_sign/print/spring"})
     j = c.post("/api/agent", json={}).json()
-    for said in ["gutters", "9 Demo Way 22030", "fine", "no", "Friday", "Sam", "sam@example.com", "no"]:
+    for said in ["gutters", "9 Demo Way 22030", "fine", "Sam, sam@example.com"]:
         j = c.post("/api/agent", json={"state": j["state"], "text": said, "campaign": "google/cpc/x"}).json()
     from homestate.db import Lead
     camps = {l.campaign for l in s.query(Lead).all()}

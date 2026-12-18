@@ -15,7 +15,8 @@ from dataclasses import asdict, dataclass, field
 from ..address import normalize_email, normalize_phone
 from ..config import settings
 
-STEPS = ["service", "address", "roof_age", "gutters", "issue", "preferred_date", "name", "contact", "consent", "done"]
+# Four questions: what, where, what you have noticed (optional), and who/how to reach you.
+STEPS = ["service", "address", "details", "contact", "done"]
 
 
 @dataclass
@@ -61,20 +62,16 @@ SENSITIVE = {
 PROMPTS = {
     "service": "Thanks for reaching out to {company}! Are you interested in a roof replacement, gutters, or both?",
     "address": "Great. What's the address of the property (street and ZIP)?",
-    "roof_age": "Do you know roughly how old the roof is? An estimate is fine, or say \"not sure\".",
-    "gutters": ("Now the gutters: roughly how old are they, and have you seen any overflowing, sagging, leaking seams, "
-                "clogged downspouts or water pooling near the foundation? Tell us too if you'd like gutter guards quoted."),
-    "issue": "Have you noticed any leaks, missing shingles, overflowing gutters, or damage after a recent storm?",
-    "issue_gutter": "Have you noticed water getting into the house or basement, or any damage after a recent storm?",
-    "preferred_date": "What days or times work best for a free on-site inspection?",
-    "name": "Who should our inspector ask for?",
-    "contact": "What's the best phone number or email to confirm your appointment?",
-    "consent": ("Last question (optional, not required to book): may {company} also text you about offers and "
-                "seasonal maintenance? By replying YES you agree that {company} may send you marketing text messages "
-                "at the number provided, including by automated means. Consent is not a condition of purchase. "
-                "Msg & data rates may apply. Reply STOP to opt out at any time. Reply YES or NO."),
+    "details": ("Anything we should know? For example a leak, storm damage, or roughly how old the roof is. "
+                "It's fine to say \"no\"."),
+    "details_gutter": ("Anything we should know about the gutters? For example overflowing, sagging, leaking seams, "
+                       "about how old they are, or if you'd like gutter guards quoted. It's fine to say \"no\"."),
+    "details_both": ("Anything we should know? For example a leak, storm damage, overflowing or sagging gutters, "
+                     "roughly how old the roof is, or if you'd like gutter guards quoted. It's fine to say \"no\"."),
+    "contact": "Last step: your name and the best phone number or email to confirm a time.",
+    "contact_more": "Thanks, {name}. What's the best phone number or email to confirm a time?",
     "done": ("Thank you, {name}! We've received your request for a {service_text} inspection at {address}. "
-             "A member of our team will confirm the time with you shortly. "
+             "A member of our team will contact you shortly to set a time that works for you. "
              "Our inspector will assess the roof and gutters in person; any findings, estimates or insurance "
              "questions are handled by our qualified staff after the inspection."),
 }
@@ -108,50 +105,50 @@ def rule_extract(step: str, text: str) -> dict:
         if re.match(r"^\s*\d+\s+\w+", t):
             out["address_line"] = re.sub(r",?\s*\b(MD|VA|DC|Maryland|Virginia)\b.*$", "", t[: m.start()] if m else t, flags=re.I).strip(" ,")
             out["zip"] = m.group(1) if m else None
-    elif step == "roof_age":
-        m = re.search(r"(\d{1,2})\s*(\+|plus)?\s*(years?|yrs?)?", low)
-        y = re.search(r"\b(19[5-9]\d|20[0-2]\d)\b", low)
-        if y:
-            from datetime import date
-            out["roof_age_years"], out["roof_age_known"] = date.today().year - int(y.group(1)), True
-        elif m:
-            out["roof_age_years"], out["roof_age_known"] = int(m.group(1)), True
-        elif any(w in low for w in ("not sure", "don't know", "dont know", "no idea", "unsure")):
-            out["roof_age_known"] = False
-    elif step == "gutters":
-        y = re.search(r"\b(19[5-9]\d|20[0-2]\d)\b", low)
-        m = re.search(r"\b(\d{1,2})\s*(\+|plus)?\s*(years?|yrs?)\b", low)
-        if y:
-            from datetime import date
-            out["gutter_age_years"] = date.today().year - int(y.group(1))
-        elif m:
-            out["gutter_age_years"] = int(m.group(1))
-        no_problem = re.search(r"\b(no|none|nothing|fine|good)\b", low) and not re.search(r"overflow|sag|leak|clog", low)
-        out["gutter_problem"] = False if no_problem else bool(re.search(
-            r"overflow|spill|sag|leak|drip|clog|block|pool|puddle|detach|pull(ing)? away|loose|rust|ice dam|fascia|basement|foundation", low))
-        if re.search(r"guard|leaf ?filter|screen|cover|helmet", low):
-            out["gutter_guards"] = not re.search(r"\b(no|don'?t|not)\b[^.]*guard", low)
-    elif step == "issue":
-        out["leak"] = bool(re.search(r"\bleak|drip|water (stain|spot)|ceiling", low))
-        out["storm_damage_suspected"] = bool(re.search(r"storm|hail|wind|tree|blew|missing shingle", low))
-    elif step == "preferred_date":
-        if len(t) >= 2:
-            out["preferred_date"] = t[:120]
-    elif step == "name":
-        if 1 < len(t) <= 80:
-            out["name"] = t
+    elif step == "details":
+        out.update(_details(low))
     elif step == "contact":
-        e = re.search(r"[^@\s]+@[^@\s]+\.\w+", t)
+        e = re.search(r"[^@\s,;]+@[^@\s,;]+\.\w+", t)
         if e:
             out["email"] = normalize_email(e.group(0))
         p = normalize_phone(t)
         if p:
             out["phone"] = p
-    elif step == "consent":
-        if re.search(r"\b(yes|y|sure|ok)\b", low):
-            out["sms_marketing_consent"] = True
-        elif re.search(r"\b(no|n|nope)\b", low):
-            out["sms_marketing_consent"] = False
+        rest = re.sub(r"[^@\s,;]+@[^@\s,;]+\.\w+", " ", t)
+        rest = re.sub(r"\+?\d[\d\s().-]{6,}\d", " ", rest)
+        rest = re.sub(r"\b(my name is|name is|i'?m|this is|it'?s|phone|cell|email|e-mail|call me at|reach me at|at|and|or|is)\b",
+                      " ", rest, flags=re.I)
+        rest = " ".join(re.sub(r"[^A-Za-z' .-]", " ", rest).split()).strip(" .-")
+        if rest and 1 < len(rest) <= 60 and len(rest.split()) <= 4:
+            out["name"] = rest.title() if rest.islower() else rest
+    return out
+
+
+def _details(low: str) -> dict:
+    """One free-text answer about the home: leaks, storm damage, gutter problems, guards and ages."""
+    out: dict = {}
+    nothing = re.fullmatch(r"\W*(no|nope|none|nothing|not really|no problems?|all good|fine|n/?a)\W*", low)
+    out["leak"] = bool(re.search(r"\bleak|drip|water (stain|spot)|ceiling", low)) and "seam" not in low
+    out["storm_damage_suspected"] = bool(re.search(r"storm|hail|wind|tree|blew|missing shingle", low))
+    out["gutter_problem"] = False if nothing else bool(re.search(
+        r"overflow|spill|sag|leaking seam|seams? leak|clog|block|pool|puddle|detach|pull(ing)? away|loose|ice dam|fascia|"
+        r"basement|foundation|downspout", low))
+    if re.search(r"guard|leaf ?filter|screen|cover", low):
+        out["gutter_guards"] = not re.search(r"\b(no|don'?t|not)\b[^.]*guard", low)
+    for m in re.finditer(r"(?:built (?:in )?)?\b(19[5-9]\d|20[0-2]\d)\b|\b(\d{1,2})\s*(?:\+|plus)?\s*(?:years?|yrs?)\b", low):
+        from datetime import date
+        years = date.today().year - int(m.group(1)) if m.group(1) else int(m.group(2))
+        before = low[max(0, m.start() - 30):m.start()]
+        after = low[m.end():m.end() + 15]
+        g, r = before.rfind("gutter"), before.rfind("roof")
+        is_gutter = g > r if (g >= 0 or r >= 0) else ("gutter" in after and "roof" not in after)
+        if is_gutter:
+            out.setdefault("gutter_age_years", years)
+        else:
+            out.setdefault("roof_age_years", years)
+            out["roof_age_known"] = True
+    if re.search(r"not sure|don'?t know|no idea|unsure", low) and "roof_age_years" not in out:
+        out["roof_age_known"] = False
     return out
 
 
@@ -168,14 +165,13 @@ EXTRACT_SCHEMA = {
         "gutter_guards": {"type": ["boolean", "null"]},
         "leak": {"type": ["boolean", "null"]},
         "storm_damage_suspected": {"type": ["boolean", "null"]},
-        "preferred_date": {"type": ["string", "null"]},
         "name": {"type": ["string", "null"]},
         "phone": {"type": ["string", "null"]},
         "email": {"type": ["string", "null"]},
     },
     "required": ["service", "address_line", "zip", "roof_age_years", "roof_age_known", "gutter_age_years",
                  "gutter_problem", "gutter_guards", "leak",
-                 "storm_damage_suspected", "preferred_date", "name", "phone", "email"],
+                 "storm_damage_suspected", "name", "phone", "email"],
     "additionalProperties": False,
 }
 
@@ -220,32 +216,14 @@ def extract(step: str, text: str) -> dict:
 
 
 def _step_satisfied_keys(step: str) -> tuple[str, ...]:
-    return {"service": ("service",), "address": ("address_line",), "roof_age": ("roof_age_years", "roof_age_known"),
-            "gutters": ("gutter_age_years", "gutter_problem", "gutter_guards"),
-            "issue": ("leak", "storm_damage_suspected"), "preferred_date": ("preferred_date",), "name": ("name",),
-            "contact": ("phone", "email"), "consent": ("sms_marketing_consent",)}.get(step, ())
+    return {"service": ("service",), "address": ("address_line",), "details": (), "contact": ("phone", "email")}.get(step, ())
 
 
 # ---------------- dialogue ----------------
 
-def _applies(step: str, c: Conversation) -> bool:
-    if step == "roof_age":
-        return c.service != "gutter"
-    if step == "gutters":
-        return c.service != "roof"
-    return True
-
-
-def _next_step(c: Conversation) -> str:
-    i = STEPS.index(c.step) + 1
-    while not _applies(STEPS[i], c):
-        i += 1
-    return STEPS[i]
-
-
 def _render(step: str, c: Conversation) -> str:
-    if step == "issue" and c.service == "gutter":
-        step = "issue_gutter"
+    if step == "details" and c.service in ("gutter", "both"):
+        step = f"details_{c.service}"
     svc = {"roof": "roof", "gutter": "gutter", "both": "roof and gutter", "unsure": "roof and gutter"}.get(c.service or "", "roof")
     return PROMPTS[step].format(company=settings().company_name, name=c.name or "there", service_text=svc,
                                 address=c.address_line or "your property")
@@ -285,10 +263,12 @@ def handle(c: Conversation, text: str) -> tuple[Conversation, str]:
         if hasattr(c, k):
             setattr(c, k, v)
     if not any(k in data for k in _step_satisfied_keys(c.step)):
-        if c.step in ("roof_age", "gutters", "issue", "preferred_date"):
-            pass  # optional answers: move on
-        elif c.step == "consent":
-            c.sms_marketing_consent = False  # silence is NOT consent
+        if c.step == "details":
+            pass  # optional answer: move on
+        elif c.step == "contact" and c.name:
+            reply = prefix + _render("contact_more", c)
+            c.transcript.append({"role": "assistant", "text": reply})
+            return c, reply
         else:
             reply = prefix + "Sorry, I didn't catch that. " + _render(c.step, c)
             c.transcript.append({"role": "assistant", "text": reply})
@@ -298,7 +278,7 @@ def handle(c: Conversation, text: str) -> tuple[Conversation, str]:
         c.step = "address"
         c.transcript.append({"role": "assistant", "text": reply})
         return c, reply
-    c.step = _next_step(c)
+    c.step = STEPS[STEPS.index(c.step) + 1]
     reply = prefix + _render(c.step, c)
     c.transcript.append({"role": "assistant", "text": reply})
     return c, reply

@@ -24,7 +24,7 @@
 </style>{% endblock %}
 {% block hero %}
 <h1>Book a <em>roof or gutter</em> inspection in two minutes</h1>
-<p>Answer a few quick questions and we'll confirm a time for a free, no-obligation inspection.</p>
+<p>Answer four quick questions and we'll confirm a time for a free, no-obligation inspection.</p>
 {% endblock %}
 {% block body %}
 <div class="phone">
@@ -38,11 +38,9 @@
 </div>
 <div class="foot">Automated assistant. Reply STOP to opt out of marketing messages. Prefer a form? <a href="/quote">Use the quote form</a></div>
 <script>
-const STEPS = ["service","address","roof_age","gutters","issue","preferred_date","name","contact","consent","done"];
-const CHIPS = {service:["Roof replacement","Gutters","Both","Not sure"], roof_age:["About 20 years","Not sure"],
-  gutters:["Overflowing, about 15 years","Sagging gutters","Want gutter guards","No problems"],
-  issue:["A leak in the ceiling","Damage after a storm","No problems"], preferred_date:["Weekday mornings","Saturday","Any time"],
-  consent:["YES","NO"]};
+const STEPS = ["service","address","details","contact","done"];
+const CHIPS = {service:["Roof replacement","Gutters","Both","Not sure"],
+  details:["A leak in the ceiling","Damage after a storm","Gutters overflow","Want gutter guards","No"]};
 let state = null, submitted = false, busy = false;
 const campaign = {{ (campaign or '')|tojson }};
 const log = document.getElementById('log'), chips = document.getElementById('chips'), pr = document.getElementById('pr');
