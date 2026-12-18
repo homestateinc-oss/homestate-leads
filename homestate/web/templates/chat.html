@@ -1,6 +1,17 @@
 {% extends "public.html" %}
 {% block title %}Talk to a roofing & gutter specialist | {{ company() }}{% endblock %}
 {% block head2 %}<style>
+/* Chat assistant colors: light sky-to-peach header, deep navy text, blue accents */
+body{--accent:#2563eb;--accent-2:#3b82f6;--good:#16a34a}
+.hero{background:linear-gradient(160deg,#e3eeff 0%,#f1f0ff 45%,#fdf2e9 100%);color:#10223b}
+.hero p{color:#5b6b82}.hero .logo{color:#10223b}.hero .logo small{color:#5b6b82}
+.hero h1 em{background:linear-gradient(135deg,#2563eb,#7c9cff);-webkit-background-clip:text;background-clip:text}
+#log .b{background:#eef3fb;border-color:#e2e8f2;color:#10223b}
+@media (prefers-color-scheme: dark){
+ body{--accent:#3d6fe6;--accent-2:#5a86f0;--good:#4ade80}
+ .hero{background:linear-gradient(160deg,#10203d 0%,#14213a 60%,#1b2236 100%);color:#e8eef8}
+ .hero p,.hero .logo small{color:#93a3bd}.hero .logo{color:#e8eef8}
+ #log .b{background:#1a2740;border-color:#22304a;color:#e8eef8}}
 .phone{max-width:560px;margin:0 auto;background:var(--surface-1);border-radius:28px;border:1px solid var(--border);box-shadow:0 30px 60px -30px rgba(8,32,38,.45);display:flex;flex-direction:column;height:min(680px,74vh);overflow:hidden}
 .pbar{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border)}
 .av{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;flex:none}
