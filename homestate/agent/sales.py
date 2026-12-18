@@ -68,12 +68,11 @@ PROMPTS = {
                        "about how old they are, or if you'd like gutter guards quoted. It's fine to say \"no\"."),
     "details_both": ("Anything we should know? For example a leak, storm damage, overflowing or sagging gutters, "
                      "roughly how old the roof is, or if you'd like gutter guards quoted. It's fine to say \"no\"."),
-    "contact": "Last step: your name and the best phone number or email to confirm a time.",
-    "contact_more": "Thanks, {name}. What's the best phone number or email to confirm a time?",
-    "done": ("Thank you, {name}! We've received your request for a {service_text} inspection at {address}. "
-             "A member of our team will contact you shortly to set a time that works for you. "
-             "Our inspector will assess the roof and gutters in person; any findings, estimates or insurance "
-             "questions are handled by our qualified staff after the inspection."),
+    "contact": "Last step: your name and the best phone number to reach you (or email, if you prefer).",
+    "contact_more": "Thanks, {name}. What's the best phone number to reach you (or email, if you prefer)?",
+    "done": ("Thank you, {name}! Someone from our team will reach out shortly to talk with you about your "
+             "{service_text} project at {address}, answer your questions, and set up a free inspection if you'd like one. "
+             "Estimates and any insurance questions are handled by our qualified staff."),
 }
 
 SENSITIVE_REPLY = {
@@ -190,7 +189,7 @@ def ai_extract(step: str, text: str) -> dict:
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": EXTRACT_SCHEMA}},
-            system=("You extract fields from a homeowner's message to a roofing company's booking assistant. "
+            system=("You extract fields from a homeowner's message to a roofing company's chat assistant. "
                     "Only fill a field when the homeowner actually stated it; otherwise null. Never infer roof condition."),
             messages=[{"role": "user", "content": f"Current question topic: {step}\nHomeowner message: {text}"}],
         )
@@ -250,7 +249,7 @@ def handle(c: Conversation, text: str) -> tuple[Conversation, str]:
         c.transcript.append({"role": "assistant", "text": reply})
         return c, reply
     if c.step == "done":
-        reply = prefix + "Thanks! Your request is with our team and someone will follow up shortly."
+        reply = prefix + "Thanks! Your message is with our team and someone will reach out shortly."
         c.transcript.append({"role": "assistant", "text": reply})
         return c, reply
 

@@ -346,8 +346,8 @@ def quote_form(request: Request, service: str = "roof", campaign: str | None = N
     if ref:
         campaign = f"referral/{ref[:20]}"
     campaign = campaign_label(utm_source, utm_medium, utm_campaign, campaign)
-    meta = {"title": f"Free Roof & Gutter Inspection | {cfg.company_name}",
-            "description": "Request a free on-site roof or gutter inspection and written estimate. Serving Maryland, "
+    meta = {"title": f"Talk to a Roof & Gutter Specialist | {cfg.company_name}",
+            "description": "Request a call from a roofing and gutter specialist; free on-site inspection if you want one. Serving Maryland, "
                            "Northern Virginia and Washington, DC.", "canonical": cfg.public_base_url + "/quote"}
     return page(request, "quote.html", service=service, campaign=campaign, meta=meta,
                 sms_text=sales.SMS_CONSENT_TEXT.format(company=cfg.company_name).replace("By replying YES you agree", "By checking this box you agree"),
@@ -385,8 +385,8 @@ def quote_submit(request: Request, service: str = Form(...), address_line: str =
 def chat_page(request: Request, utm_source: str | None = None, utm_medium: str | None = None,
               utm_campaign: str | None = None, ref: str | None = None):
     cfg = settings()
-    meta = {"title": f"Book a Roof or Gutter Inspection Online | {cfg.company_name}",
-            "description": "Book a free roof or gutter inspection in two minutes with our online booking assistant. "
+    meta = {"title": f"Chat With a Roofing & Gutter Team | {cfg.company_name}",
+            "description": "Tell us about your roof or gutters in four quick questions and our team will reach out to talk it through. "
                            "Serving Maryland, Northern Virginia and DC.", "canonical": cfg.public_base_url + "/chat"}
     campaign = campaign_label(utm_source, utm_medium, utm_campaign, f"referral/{ref[:20]}" if ref else None)
     return page(request, "chat.html", meta=meta, campaign=campaign)

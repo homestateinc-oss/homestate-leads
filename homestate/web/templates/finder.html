@@ -14,14 +14,14 @@
 <p class="form inline" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px">
 <label>Storm history <select name="storm_days"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="180">6 months</option><option value="365">1 year</option></select></label>
 <button {{ 'disabled' if running }}>Find leads</button></p>
-<p class="note">Counties without a data source can still get leads from the website, booking assistant, referrals and storm reports, or from a property list you're licensed to use (<code>homestate import-csv</code>). Large counties have hundreds of thousands of parcels; start with one or two.</p>
+<p class="note">Counties without a data source can still get leads from the website, chat assistant, referrals and storm reports, or from a property list you're licensed to use (<code>homestate import-csv</code>). Large counties have hundreds of thousands of parcels; start with one or two.</p>
 </form></div>
 <div class="card"><h3>How leads are found</h3>
 <ol style="padding-left:18px;line-height:1.8;margin:0">
 <li><b>Property records</b> (county assessor / Maryland SDAT): age, type, owner-occupied, last sale.</li>
 <li><b>Building permits</b>: recent roof or gutter permits lower a home's score; renovations and new owners raise it.</li>
 <li><b>Storm reports</b> (NOAA): verified hail and high-wind reports near a home add points but never qualify a lead alone.</li>
-<li><b>Homeowner requests</b> from the website, booking assistant and referrals rank highest.</li></ol>
+<li><b>Homeowner requests</b> from the website, chat assistant and referrals rank highest.</li></ol>
 <p class="note">Discovered homes have no phone or email. They are reachable by direct mail ("Current Resident") until the homeowner contacts you; see Marketing.</p>
 <form method="post" action="/finder/check"><button class="btn ghost">Test data sources</button></form>
 {% if checks %}<div class="tbl" style="margin-top:12px"><table><tr><th>Source</th><th>Status</th><th>Detail</th></tr>

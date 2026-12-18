@@ -13,8 +13,8 @@ section{margin-top:26px}
 {% block hero %}
 <h1>{{ sv.name }} in <em>{{ area.label if area.state != 'DC' else 'Washington, DC' }}</em></h1>
 <p>{{ sv.lede }} Serving homeowners throughout {{ area.full }}.</p>
-<p style="margin-top:22px"><a class="btn" href="/quote?service={{ sv.key if sv.key != 'storm' else 'unsure' }}{{ '&' ~ qs if qs }}">Get a free inspection</a>
-<a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.3);margin-left:8px" href="/chat{{ '?' ~ qs if qs }}">Book online</a>
+<p style="margin-top:22px"><a class="btn" href="/quote?service={{ sv.key if sv.key != 'storm' else 'unsure' }}{{ '&' ~ qs if qs }}">Talk to a specialist</a>
+<a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.3);margin-left:8px" href="/chat{{ '?' ~ qs if qs }}">Chat with us</a>
 {% if settings().company_phone %}<span style="color:#bcd6da;margin-left:10px;white-space:nowrap">or call {{ settings().company_phone }}</span>{% endif %}</p>
 {% endblock %}
 {% block body %}
@@ -35,8 +35,8 @@ section{margin-top:26px}
   <section><h3>Questions about {{ sv.short|lower }}</h3>{% for q, a in sv.faq %}<details {{ 'open' if loop.first }}><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</section>
 </div>
 <div>
-  <div class="fact"><span class="muted">Free on-site</span><b>Inspection &amp; estimate</b><span class="muted">No obligation. Written estimate with options.</span>
-    <p style="margin:14px 0 0"><a class="btn" style="width:100%;text-align:center" href="/quote?service={{ sv.key if sv.key != 'storm' else 'unsure' }}{{ '&' ~ qs if qs }}">Request inspection</a></p></div>
+  <div class="fact"><span class="muted">Questions about your home?</span><b>Talk to a specialist</b><span class="muted">No obligation. Free on-site inspection and written estimate if you want one.</span>
+    <p style="margin:14px 0 0"><a class="btn" style="width:100%;text-align:center" href="/quote?service={{ sv.key if sv.key != 'storm' else 'unsure' }}{{ '&' ~ qs if qs }}">Request a call</a></p></div>
   <section class="links"><h3>Other services in {{ area.label }}</h3>{% for k, v in SERVICES.items() if k != service %}<a href="/{{ k }}/{{ area.slug }}">{{ v.name }}</a>{% endfor %}</section>
   <section class="links"><h3>Nearby areas</h3>{% for a in nearby %}<a href="/{{ service }}/{{ a.slug }}">{{ sv.short }} in {{ a.label }}</a>{% endfor %}</section>
   {% if settings().company_licenses %}<p class="note" style="margin-top:20px">{{ settings().company_licenses }}</p>{% endif %}

@@ -1,5 +1,5 @@
 {% extends "public.html" %}
-{% block title %}Book a roof or gutter inspection | {{ company() }}{% endblock %}
+{% block title %}Talk to a roofing & gutter specialist | {{ company() }}{% endblock %}
 {% block head2 %}<style>
 .phone{max-width:560px;margin:0 auto;background:var(--surface-1);border-radius:28px;border:1px solid var(--border);box-shadow:0 30px 60px -30px rgba(8,32,38,.45);display:flex;flex-direction:column;height:min(680px,74vh);overflow:hidden}
 .pbar{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border)}
@@ -23,13 +23,13 @@
  .typing span{animation:bl 1s infinite}.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}@keyframes bl{50%{opacity:1;transform:translateY(-3px)}}}
 </style>{% endblock %}
 {% block hero %}
-<h1>Book a <em>roof or gutter</em> inspection in two minutes</h1>
-<p>Answer four quick questions and we'll confirm a time for a free, no-obligation inspection.</p>
+<h1>Talk to a <em>roof &amp; gutter</em> specialist</h1>
+<p>Answer four quick questions and someone from our team will reach out to talk through your project. No obligation.</p>
 {% endblock %}
 {% block body %}
 <div class="phone">
   <div class="pbar"><span class="av"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v9h14v-9"/></svg></span>
-    <div><b>{{ company() }}</b><small>Automated booking assistant</small></div></div>
+    <div><b>{{ company() }}</b><small>Automated assistant</small></div></div>
   <div class="prog"><i id="pr"></i></div>
   <div id="log" aria-live="polite"></div>
   <div id="chips"></div>

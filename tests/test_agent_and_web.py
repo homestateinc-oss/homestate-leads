@@ -20,6 +20,7 @@ def test_agent_conversation_flow():
     assert c.leak and c.storm_damage_suspected and c.phone == "+13015550123" and c.sms_marketing_consent is False
     assert c.gutter_age_years == 15 and c.gutter_problem and c.gutter_guards and c.name == "Pat Lee"
     assert len([t for t in c.transcript if t["role"] == "user"]) == 4
+    assert "reach out" in msg and "talk with you" in msg  # a call request, not a booked visit
 
 
 def test_gutter_question_is_tailored_and_no_is_fine():

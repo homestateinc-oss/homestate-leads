@@ -198,7 +198,7 @@ def setup_checks() -> list[dict]:
          "fix": "Add the site in Search Console, choose the HTML tag method and set GOOGLE_SITE_VERIFICATION to the code."},
         {"item": "Google Analytics 4", "ok": bool(cfg.ga4_id), "fix": "Set GA4_MEASUREMENT_ID (G-XXXXXXX)."},
         {"item": "Google Ads conversion tracking", "ok": bool(cfg.google_ads_id and cfg.google_ads_conversion_label),
-         "fix": "Set GOOGLE_ADS_ID (AW-XXXX) and GOOGLE_ADS_CONVERSION_LABEL to count booked inspections."},
+         "fix": "Set GOOGLE_ADS_ID (AW-XXXX) and GOOGLE_ADS_CONVERSION_LABEL to count call requests."},
         {"item": "Meta (Facebook) Pixel", "ok": bool(cfg.meta_pixel_id), "fix": "Optional: set META_PIXEL_ID."},
         {"item": "Google review link", "ok": bool(cfg.google_review_url),
          "fix": "Set GOOGLE_REVIEW_URL to your Business Profile's 'Ask for reviews' link."},

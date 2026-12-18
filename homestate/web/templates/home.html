@@ -15,8 +15,8 @@ section{margin-top:28px}
 {% block hero %}
 <h1>Roofs and gutters, <em>done right</em>, across the DC metro</h1>
 <p>Roof replacement, seamless gutters, gutter guards and storm inspections for homes in Maryland, Northern Virginia and Washington, DC. Free on-site inspection and a written estimate.</p>
-<p style="margin-top:22px"><a class="btn" href="/quote{{ '?' ~ qs if qs }}">Get a free inspection</a>
-<a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.3);margin-left:8px" href="/chat{{ '?' ~ qs if qs }}">Book online in 2 minutes</a></p>
+<p style="margin-top:22px"><a class="btn" href="/quote{{ '?' ~ qs if qs }}">Talk to a specialist</a>
+<a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.3);margin-left:8px" href="/chat{{ '?' ~ qs if qs }}">Chat with us</a></p>
 {% endblock %}
 {% block body %}
 <div class="panel">
@@ -28,8 +28,8 @@ section{margin-top:28px}
   <a href="/quote?service=unsure"><b>Storm inspections</b><span>After hail or high winds, we check and document what we find.</span></a>
 </div>
 <section><h2>How it works</h2>
-<div class="steps"><div><b>Request an inspection</b><br><span class="muted">Online form, booking assistant or phone.</span></div>
-<div><b>We inspect in person</b><br><span class="muted">Roof, gutters, flashing and ventilation, with photos.</span></div>
+<div class="steps"><div><b>Request a call</b><br><span class="muted">Online form, chat assistant or phone.</span></div>
+<div><b>Talk it through</b><br><span class="muted">We answer your questions and, if you'd like, inspect in person for free.</span></div>
 <div><b>Written estimate</b><br><span class="muted">Clear options and pricing, no pressure.</span></div></div></section>
 <section><h2>Service areas</h2>
 <div class="areas">{% for a in seo_areas() %}<a href="/roofing/{{ a.slug }}">{{ a.full }}</a>{% endfor %}</div></section>

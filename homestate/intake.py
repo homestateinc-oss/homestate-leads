@@ -66,7 +66,7 @@ def create_inbound_lead(s: Session, q: Inquiry) -> Lead:
     kind = EvidenceKind.referral if q.source == "referral" else EvidenceKind.inbound_inquiry
     now = utcnow()
     add_evidence(s, prop, kind=kind,
-                 summary=f"Homeowner requested a {q.service} inspection via {q.source}"
+                 summary=f"Homeowner asked to speak with us about {q.service} via {q.source}"
                          + (f"; reports a leak" if q.leak else "") + (f"; suspects storm damage" if q.storm_damage_suspected else "")
                          + ("; reports a gutter problem" if q.gutter_problem else "")
                          + ("; wants gutter guards quoted" if q.gutter_guards else ""),
@@ -84,7 +84,7 @@ def create_inbound_lead(s: Session, q: Inquiry) -> Lead:
     for ch, val in (("phone", contact.phone), ("sms", contact.phone), ("email", contact.email)):
         if val:
             s.add(Consent(contact=contact, channel=ch, purpose="transactional", consent_type="express",
-                          disclosure_text="Homeowner submitted an inspection request and provided this contact to be reached about it.",
+                          disclosure_text="Homeowner asked to speak with us and provided this contact to be reached about their request.",
                           capture_source=q.capture_url or q.source, ip_address=q.ip, user_agent=q.user_agent))
     if q.sms_marketing_consent and contact.phone and q.consent_text_sms:
         s.add(Consent(contact=contact, channel="sms", purpose="marketing", consent_type="express_written",

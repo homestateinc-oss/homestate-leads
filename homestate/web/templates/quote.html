@@ -1,9 +1,9 @@
 {% extends "public.html" %}
-{% block title %}Free roof & gutter inspection | {{ company() }}{% endblock %}
+{% block title %}Talk to a roof & gutter specialist | {{ company() }}{% endblock %}
 {% block hero %}
-<h1>Free <em>roof &amp; gutter</em> inspection</h1>
-<p>Takes about a minute. We'll confirm a time, inspect in person and give you a written estimate.</p>
-<div class="chips"><span>No-cost inspection</span><span>Seamless gutters &amp; guards</span><span>Licensed &amp; insured</span></div>
+<h1>Talk to a <em>roof &amp; gutter</em> specialist</h1>
+<p>Takes about a minute. Someone from our team will reach out to answer your questions and talk through options.</p>
+<div class="chips"><span>Free inspection if you want one</span><span>Seamless gutters &amp; guards</span><span>Licensed &amp; insured</span></div>
 {% endblock %}
 {% block body %}
 <div class="panel narrow">
@@ -28,16 +28,16 @@
 </div>
 <div class="field"><label class="f" for="n">Your name</label><input id="n" name="name" required autocomplete="name"></div>
 <div class="row2">
-  <div class="field"><label class="f" for="p">Phone</label><input id="p" name="phone" type="tel" autocomplete="tel"></div>
-  <div class="field"><label class="f" for="e">Email</label><input id="e" name="email" type="email" autocomplete="email"></div>
+  <div class="field"><label class="f" for="p">Phone <span class="note">(best way to reach you)</span></label><input id="p" name="phone" type="tel" autocomplete="tel"></div>
+  <div class="field"><label class="f" for="e">Email <span class="note">(optional)</span></label><input id="e" name="email" type="email" autocomplete="email"></div>
 </div>
-<div class="field"><label class="f" for="m">Anything we should know?</label><textarea id="m" name="message" rows="3" placeholder="Leaks, a recent storm, age of the roof or gutters…"></textarea></div>
+<div class="field"><label class="f" for="m">Anything we should know?</label><textarea id="m" name="message" rows="3" placeholder="What would you like to talk about? Leaks, a recent storm, age of the roof or gutters, a good time to call…"></textarea></div>
 <p class="note">By submitting, you ask {{ company() }} to contact you by phone, text or email about this request.</p>
 <label class="consent"><input type="checkbox" name="sms_consent" value="1"><span class="note">{{ sms_text }}</span></label>
 <label class="consent"><input type="checkbox" name="email_consent" value="1"><span class="note">{{ email_text }}</span></label>
-<p style="margin:18px 0 0"><button style="width:100%;padding:14px;font-size:15px">Request my free inspection</button></p>
+<p style="margin:18px 0 0"><button style="width:100%;padding:14px;font-size:15px">Request a call</button></p>
 </form></div>
-<div class="foot">Prefer to chat? <a href="/chat">Book with our assistant</a></div>
+<div class="foot">Prefer to chat? <a href="/chat">Message our assistant</a></div>
 <script>
 const box = document.getElementById('gutter-box');
 const sync = () => { const v = (document.querySelector('input[name=service]:checked') || {}).value; box.style.display = (v === 'gutter' || v === 'both') ? 'block' : 'none'; };

@@ -12,7 +12,7 @@
 {% if cfg.ga4_id %}gtag('config',{{ cfg.ga4_id|tojson }});{% endif %}{% if cfg.google_ads_id %}gtag('config',{{ cfg.google_ads_id|tojson }});{% endif %}</script>{% endif %}
 {% if cfg.meta_pixel_id %}<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',{{ cfg.meta_pixel_id|tojson }});fbq('track','PageView');</script>{% endif %}
 <script>
-/* Count a booked inspection in GA4, Google Ads and Meta when those IDs are configured. */
+/* Count a call request in GA4, Google Ads and Meta when those IDs are configured. */
 window.hsConversion = function () {
   if (window.gtag) { gtag('event', 'generate_lead'); {% if cfg.google_ads_id and cfg.google_ads_conversion_label %}gtag('event', 'conversion', {send_to: {{ (cfg.google_ads_id ~ '/' ~ cfg.google_ads_conversion_label)|tojson }}});{% endif %} }
   if (window.fbq) fbq('track', 'Lead');
@@ -66,7 +66,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:0 0 6px}
   <div><h4>{{ company() }}</h4>{% if cfg.company_phone %}<a href="tel:{{ cfg.company_phone }}">{{ cfg.company_phone }}</a>{% endif %}
     {% if cfg.company_postal_address %}<span>{{ cfg.company_postal_address }}</span>{% endif %}
     {% if cfg.company_licenses %}<p style="margin:8px 0 0">{{ cfg.company_licenses }}</p>{% endif %}
-    <a href="/quote" style="margin-top:8px">Free inspection</a><a href="/chat">Book online</a></div>
+    <a href="/quote" style="margin-top:8px">Request a call</a><a href="/chat">Chat with us</a></div>
   <div><h4>Roofing</h4>{% for a in seo_areas()[:7] %}<a href="/roofing/{{ a.slug }}">{{ a.label }}</a>{% endfor %}</div>
   <div><h4>Gutters</h4>{% for a in seo_areas()[:7] %}<a href="/gutters/{{ a.slug }}">{{ a.label }}</a>{% endfor %}</div>
   <div><h4>More areas</h4>{% for a in seo_areas()[7:] %}<a href="/roofing/{{ a.slug }}">{{ a.label }}</a>{% endfor %}</div>
