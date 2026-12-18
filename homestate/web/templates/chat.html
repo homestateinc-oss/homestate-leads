@@ -1,21 +1,8 @@
 {% extends "public.html" %}
 {% block title %}Talk to a roofing & gutter specialist | {{ company() }}{% endblock %}
 {% block head2 %}<style>
-/* Chat assistant colors: soft cream and sage, warm charcoal text, low-glare */
-body{--surface-0:#faf7f2;--surface-1:#fffdf9;--surface-2:#f6f1e8;--border:#e8e1d5;--text-primary:#2d2b27;--text-secondary:#726b60;
- --accent:#4a7560;--accent-2:#5d8a72;--good:#4a7560;--link:#4a7560}
-.hero{background:linear-gradient(160deg,#edf2ea 0%,#f6f1e7 55%,#f9efe4 100%);color:#2d2b27}
-.hero p{color:#726b60}.hero .logo{color:#2d2b27}.hero .logo small{color:#726b60}
-.hero h1 em{background:linear-gradient(135deg,#4a7560,#9a7b4f);-webkit-background-clip:text;background-clip:text}
-#log .b{background:#f2ece2;border-color:#e8e1d5;color:#2d2b27}
-#t:focus{border-color:#5d8a72;box-shadow:0 0 0 3px rgba(74,117,96,.18)}
-@media (prefers-color-scheme: dark){
- body{--surface-0:#1a1916;--surface-1:#23211d;--surface-2:#2c2924;--border:#36322b;--text-primary:#ece6da;--text-secondary:#a59d8f;
-  --accent:#4f7d66;--accent-2:#5e8c74;--good:#7fb096;--link:#7fb096}
- .hero{background:linear-gradient(160deg,#20241f 0%,#211f1b 60%,#24201b 100%);color:#ece6da}
- .hero p,.hero .logo small{color:#a59d8f}.hero .logo{color:#ece6da}
- #log .b{background:#2c2924;border-color:#36322b;color:#ece6da}}
-.phone{max-width:560px;margin:0 auto;background:var(--surface-1);border-radius:28px;border:1px solid var(--border);box-shadow:0 30px 60px -30px rgba(8,32,38,.45);display:flex;flex-direction:column;height:min(680px,74vh);overflow:hidden}
+#log .b{background:var(--surface-2);border-color:var(--border);color:var(--text-primary)}
+.phone{max-width:560px;margin:0 auto;background:var(--surface-1);border-radius:28px;border:1px solid var(--border);box-shadow:0 30px 60px -30px rgba(60,50,35,.28);display:flex;flex-direction:column;height:min(680px,74vh);overflow:hidden}
 .pbar{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border)}
 .av{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;flex:none}
 .pbar b{display:block;font:800 15px Manrope,sans-serif}

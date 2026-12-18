@@ -14,8 +14,8 @@ section{margin-top:26px}
 <h1>{{ sv.name }} in <em>{{ area.label if area.state != 'DC' else 'Washington, DC' }}</em></h1>
 <p>{{ sv.lede }} Serving homeowners throughout {{ area.full }}.</p>
 <p style="margin-top:22px"><a class="btn" href="/quote?service={{ sv.key if sv.key != 'storm' else 'unsure' }}{{ '&' ~ qs if qs }}">Talk to a specialist</a>
-<a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.3);margin-left:8px" href="/chat{{ '?' ~ qs if qs }}">Chat with us</a>
-{% if settings().company_phone %}<span style="color:#bcd6da;margin-left:10px;white-space:nowrap">or call {{ settings().company_phone }}</span>{% endif %}</p>
+<a class="btn ghost" style="margin-left:8px" href="/chat{{ '?' ~ qs if qs }}">Chat with us</a>
+{% if settings().company_phone %}<span class="call">or call {{ settings().company_phone }}</span>{% endif %}</p>
 {% endblock %}
 {% block body %}
 <div class="panel"><div class="two">

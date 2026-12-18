@@ -21,16 +21,20 @@ window.hsConversion = function () {
 {% endblock %}
 {% block head %}<style>
 body{background:var(--surface-0)}
-.hero{background:radial-gradient(1200px 400px at 80% -10%,#155a64 0%,transparent 60%),var(--brand);color:#fff;padding:22px 20px 120px}
+.hero{background:linear-gradient(160deg,#edf2ea 0%,#f6f1e7 55%,#f9efe4 100%);color:var(--text-primary);padding:22px 20px 120px}
+.hero .logo{color:var(--text-primary)}.hero .logo small{color:var(--text-secondary)}
+@media (prefers-color-scheme: dark){.hero{background:linear-gradient(160deg,#20241f 0%,#211f1b 60%,#24201b 100%)}}
+.hero .btn.ghost{color:var(--text-primary);border-color:var(--border);background:var(--surface-1)}
+.hero .call{color:var(--text-secondary);margin-left:10px;white-space:nowrap}
 .hero-in{max-width:1080px;margin:0 auto}
 .hero .logo{margin-bottom:34px}
 .hero h1{font:800 clamp(28px,5vw,44px)/1.08 Manrope,sans-serif;letter-spacing:-.025em;margin:0 0 12px;max-width:720px}
-.hero h1 em{font-style:normal;background:linear-gradient(135deg,#ff8a5c,#ffb38f);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{color:#bcd6da;font-size:16px;max-width:620px;margin:0}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--accent),#9a7b4f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--text-secondary);font-size:16px;max-width:620px;margin:0}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
-.chips span{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#d9ebed;border-radius:999px;padding:5px 12px;font-size:13px}
+.chips span{border:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary);border-radius:999px;padding:5px 12px;font-size:13px}
 main{max-width:1080px;margin:-90px auto 0;position:relative}
-.panel{background:var(--surface-1);border-radius:24px;box-shadow:0 30px 60px -30px rgba(8,32,38,.45),0 2px 6px rgba(8,32,38,.06);padding:28px;border:1px solid var(--border)}
+.panel{background:var(--surface-1);border-radius:24px;box-shadow:0 30px 60px -30px rgba(60,50,35,.28),0 2px 6px rgba(60,50,35,.05);padding:28px;border:1px solid var(--border)}
 .narrow{max-width:680px;margin-left:auto;margin-right:auto}
 label.f{display:block;font-weight:600;font-size:13px;margin:0 0 6px}
 .field{margin-bottom:16px}.field input,.field select,.field textarea{width:100%}
@@ -40,7 +44,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:0 0 6px}
 .opt{position:relative}.opt input{position:absolute;opacity:0}
 .opt span{display:block;border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;cursor:pointer;font-weight:600;font-size:14px;transition:.15s}
 .opt span small{display:block;font-weight:400;color:var(--text-secondary);font-size:12px;margin-top:2px}
-.opt input:checked + span{border-color:var(--accent);background:rgba(217,72,28,.06);box-shadow:0 0 0 3px rgba(217,72,28,.12)}
+.opt input:checked + span{border-color:var(--accent);background:rgba(74,117,96,.07);box-shadow:0 0 0 3px rgba(74,117,96,.14)}
 .opt input:focus-visible + span{outline:2px solid var(--seq-3)}
 .checks{display:flex;flex-wrap:wrap;gap:8px}
 .checks label{display:flex;gap:6px;align-items:center;border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
