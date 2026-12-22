@@ -124,3 +124,16 @@ With `ANTHROPIC_API_KEY` set, the assistant calls Claude (`claude-opus-5-5`, low
 JSON output, server-side refusal fallback) **only** when the rule-based parser can't read an answer.
 Everything the assistant *says* stays a fixed template, so model output can't create claims.
 Unset the key to run fully rule-based.
+
+## Chat bubble on your existing website
+
+The app serves a chat bubble at `/widget.js`. Paste one line, site-wide, into your website builder's custom-code setting (before `</body>`):
+
+```html
+<script src="https://YOUR-APP-ADDRESS/widget.js" async></script>
+```
+
+- Marketing → **Website chat bubble** has this line with your real address, a copy button and a preview.
+- Optional attributes: `data-color`, `data-label`, `data-position="left"`, `data-open-after="20"`.
+- Conversations become leads tagged `website/chat_widget/<your site>`. If GA4, Google Ads or a Meta Pixel is on your site, the bubble also reports a `generate_lead` / `Lead` event to it.
+- The chat loads only when a visitor opens the bubble, so it doesn't slow your site down.

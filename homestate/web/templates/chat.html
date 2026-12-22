@@ -22,7 +22,16 @@
 .send{width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}
 @media(prefers-reduced-motion:no-preference){.m{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}
  .typing span{animation:bl 1s infinite}.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}@keyframes bl{50%{opacity:1;transform:translateY(-3px)}}}
+{% if embed %}
+/* Inside the website chat bubble: no page header or footer, chat fills the window */
+html,body{height:100%;background:var(--surface-1)}
+main{margin:0!important;padding:0!important;max-width:none}
+.phone{max-width:none;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}
+.pbar{padding-right:56px}
+{% endif %}
 </style>{% endblock %}
+{% block header %}{% if not embed %}{{ super() }}{% endif %}{% endblock %}
+{% block footer %}{% if not embed %}{{ super() }}{% endif %}{% endblock %}
 {% block hero %}
 <h1>Talk to a <em>roof &amp; gutter</em> specialist</h1>
 <p>Answer four quick questions and someone from our team will reach out to talk through your project. No obligation.</p>
@@ -37,7 +46,7 @@
   <form id="f"><input id="t" autocomplete="off" placeholder="Type your answer" aria-label="Your answer">
     <button class="send" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
 </div>
-<div class="foot">Automated assistant. Reply STOP to opt out of marketing messages. Prefer a form? <a href="/quote">Use the quote form</a></div>
+{% if not embed %}<div class="foot">Automated assistant. Reply STOP to opt out of marketing messages. Prefer a form? <a href="/quote">Use the quote form</a></div>{% endif %}
 <script>
 const STEPS = ["service","address","details","contact","done"];
 const CHIPS = {service:["Roof replacement","Gutters","Both","Not sure"],
@@ -56,7 +65,8 @@ async function send(text) {
   busy = true; const t = add('b typing', ''); t.innerHTML = '<span></span><span></span><span></span>';
   try {
     const r = await fetch('/api/agent', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({state, text, submitted, campaign})});
-    const j = await r.json(); state = j.state; if (j.lead) { submitted = true; window.hsConversion && hsConversion(); }
+    const j = await r.json(); state = j.state; if (j.lead) { submitted = true; window.hsConversion && hsConversion();
+      if (window.parent !== window) window.parent.postMessage({type: 'homestate:lead', lead: j.lead}, '*'); }
     t.remove(); add('b', j.reply);
   } catch (e) { t.remove(); add('b', 'Sorry, something went wrong. Please try again or use the quote form.'); }
   busy = false; render();

@@ -31,7 +31,7 @@ homestate = "homestate.cli:app"
 include = ["homestate*"]
 
 [tool.setuptools.package-data]
-homestate = ["web/templates/*.html"]
+homestate = ["web/templates/*.html", "web/static/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

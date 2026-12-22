@@ -26,6 +26,12 @@
 <p class="note">Creates Google Ads drafts (keywords, negatives, ad copy, landing page with tracking) for each county. Nothing runs until you approve it and set it up in Google Ads.</p>
 <form method="post" action="/marketing/draft-search" class="inline"><select name="tier"><option value="1">Tier 1 counties</option><option value="2">Tier 2 counties</option></select><button>Draft search campaigns</button></form>
 </div></div>
+<div class="card"><h3>Website chat bubble</h3>
+<p class="note">Adds the chat assistant as a bubble in the corner of your existing website. Paste this once into your site's custom-code / embed setting (site-wide, before the closing body tag). Every conversation lands here as a lead tagged <span class="pill">website/chat_widget</span>.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="ws" readonly style="flex:1;min-width:260px;font-family:ui-monospace,monospace;font-size:13px" value='&lt;script src="{{ widget_src }}" async&gt;&lt;/script&gt;' onclick="this.select()">
+<button type="button" class="copy" onclick="navigator.clipboard.writeText(document.getElementById('ws').value);this.textContent='Copied'">Copy code</button>
+<a class="btn ghost copy" href="/widget-preview" target="_blank">Preview</a></div>
+<p class="note">Options: <code>data-color="#4a7560"</code> bubble color · <code>data-label="Questions? Chat with us"</code> text beside it (empty hides it) · <code>data-position="left"</code> · <code>data-open-after="20"</code> opens by itself after 20 seconds, once per visitor.</p></div>
 <div class="card"><h3>Storm response</h3>
 {% if storms %}<p class="note">Verified hail or wind reports in the last 14 days near homes you track. A report confirms weather, not damage to any home.</p>
 <div class="tbl"><table><tr><th>Date</th><th>Event</th><th>Where</th><th class="n">Homes nearby</th><th>ZIPs</th><th></th></tr>

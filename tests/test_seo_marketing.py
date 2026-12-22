@@ -89,3 +89,19 @@ def test_discover_runs_every_step_and_records_the_run(s, monkeypatch):
     assert ("parcels", "24027") in calls and ("permits", "howard_permits") in calls
     assert sum(1 for c in calls if c[0] == "storm") == 3 and "montgomery_permits" not in str(calls)
     assert out["storms_spc"] == {"events": 0, "days_skipped": 0} and "scoring" in out
+
+
+def test_chat_bubble_script_and_embed_mode(s):
+    c = _client(s)
+    js = c.get("/widget.js")
+    assert js.status_code == 200 and js.headers["content-type"].startswith("application/javascript")
+    assert "/chat?embed=1&utm_source=website&utm_medium=chat_widget" in js.text
+    emb = c.get("/chat?embed=1&utm_source=website&utm_medium=chat_widget&utm_campaign=example.com")
+    assert emb.status_code == 200 and emb.headers.get("X-Robots-Tag") == "noindex"
+    assert '<header class="hero"' not in emb.text and '<footer class="sitefoot"' not in emb.text
+    assert '"website/chat_widget/example.com"' in emb.text
+    full = c.get("/chat")
+    assert '<header class="hero"' in full.text and "X-Robots-Tag" not in full.headers
+    m = c.get("/marketing", auth=AUTH)
+    assert "Website chat bubble" in m.text and "/widget.js" in m.text
+    assert c.get("/widget-preview", auth=AUTH).status_code == 200

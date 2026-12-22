@@ -284,7 +284,7 @@ def marketing_page(request: Request, area: str = "", service: str = "roofing", c
         qr = qr_svg(link)
     since = date.today().replace(day=1)
     storms = [r for r in storm_report(s, 14) if r["verified"] and r["zips"]]
-    return page(request, "marketing.html", link=link, qr=qr, channels=CHANNEL_PRESETS, f={"area": area, "service": service,
+    return page(request, "marketing.html", widget_src=f"{settings().public_base_url}/widget.js", link=link, qr=qr, channels=CHANNEL_PRESETS, f={"area": area, "service": service,
                 "channel": channel, "name": name}, reviews=review_requests(s), calendar=CALENDAR, storms=storms,
                 terrs=territories_config()["territories"], month=since)
 
@@ -381,15 +381,39 @@ def quote_submit(request: Request, service: str = Form(...), address_line: str =
     return page(request, "thanks.html", lead=lead)
 
 
+WIDGET_JS = (Path(__file__).parent / "static" / "widget.js").read_text()
+
+
+@app.get("/widget.js")
+def widget_js():
+    """Chat bubble for the company's existing website (one <script> tag; see Marketing > Website chat bubble)."""
+    return Response(WIDGET_JS, media_type="application/javascript", headers={"Cache-Control": "public, max-age=3600"})
+
+
+@app.get("/widget-preview", response_class=HTMLResponse)
+def widget_preview(user=Depends(admin)):
+    """A stand-in page showing the chat bubble the way it appears on the company's website."""
+    return HTMLResponse(f"""<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Chat bubble preview</title></head>
+<body style="margin:0;font:16px/1.6 system-ui,sans-serif;background:#f4f1ec;color:#333">
+<div style="max-width:760px;margin:0 auto;padding:48px 24px"><h1>Your website</h1>
+<p>This stand-in page shows how the chat bubble looks on your existing site. Tap the bubble in the corner to try it.
+Conversations here create real leads in your dashboard.</p></div>
+<script src="/widget.js" async></script></body></html>""")
+
+
 @app.get("/chat", response_class=HTMLResponse)
 def chat_page(request: Request, utm_source: str | None = None, utm_medium: str | None = None,
-              utm_campaign: str | None = None, ref: str | None = None):
+              utm_campaign: str | None = None, ref: str | None = None, embed: int = 0):
     cfg = settings()
     meta = {"title": f"Chat With a Roofing & Gutter Team | {cfg.company_name}",
             "description": "Tell us about your roof or gutters in four quick questions and our team will reach out to talk it through. "
                            "Serving Maryland, Northern Virginia and DC.", "canonical": cfg.public_base_url + "/chat"}
     campaign = campaign_label(utm_source, utm_medium, utm_campaign, f"referral/{ref[:20]}" if ref else None)
-    return page(request, "chat.html", meta=meta, campaign=campaign)
+    resp = page(request, "chat.html", meta=meta, campaign=campaign, embed=bool(embed))
+    if embed:  # shown inside other sites' chat bubble: keep it out of search results
+        resp.headers["X-Robots-Tag"] = "noindex"
+    return resp
 
 
 @app.post("/api/agent")
